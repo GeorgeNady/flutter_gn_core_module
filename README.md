@@ -160,6 +160,48 @@ dependencies:
       ref: main
 ```
 
+### Option C: Git Submodule (Pinned Commit Inside Your App Repo)
+Use a Git submodule when you want `flutter_core` checked out inside your consuming app repository at a pinned commit and easy to edit alongside the app:
+
+1. **Add the submodule** inside your consuming Flutter app:
+   ```bash
+   git submodule add -b develop https://github.com/<org>/flutter_core.git submodules/flutter_core
+   git submodule update --init --recursive
+   ```
+2. **Reference the packages** via relative `path:` in your app's `pubspec.yaml`:
+   ```yaml
+   dependencies:
+     core_utilities:
+       path: submodules/flutter_core/packages/core_utilities
+     core_screen_name_provider:
+       path: submodules/flutter_core/packages/core_screen_name_provider
+     core_configurations:
+       path: submodules/flutter_core/packages/core_configurations
+     core_persistence:
+       path: submodules/flutter_core/packages/core_persistence
+     core_networking:
+       path: submodules/flutter_core/packages/core_networking
+     core_presentation:
+       path: submodules/flutter_core/packages/core_presentation
+
+   dev_dependencies:
+     core_test_utilities:
+       path: submodules/flutter_core/packages/core_test_utilities
+   ```
+3. **Cloning the consuming app on another machine / CI**:
+   ```bash
+   git clone --recurse-submodules <your-app-repo-url>
+   # Or, if already cloned:
+   git submodule update --init --recursive
+   ```
+4. **Updating `flutter_core` to the latest commit**:
+   ```bash
+   git submodule update --remote --merge submodules/flutter_core
+   git add submodules/flutter_core
+   git commit -m "chore: bump flutter_core submodule"
+   flutter pub get
+   ```
+
 ---
 
 ## Wiring DI in a Consuming App (`get_it` + `injectable`)
