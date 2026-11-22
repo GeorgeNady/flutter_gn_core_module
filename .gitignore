@@ -1,48 +1,79 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
 .DS_Store
-.dart_tool/
-
-.pub/
-
-.idea/
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
 .vagrant/
 .sconsign.dblite
-.svn/
-
 migrate_working_dir/
+Icon?
+*sync/
+.tags*
 
-*.swp
-profile
+# IntelliJ / Android Studio / VS Code
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
 
+# Dart / Flutter / Pub Workspace
+.dart_tool/
+**/.dart_tool/
+.pub/
+**/.pub/
+.pub-cache/
+.packages
+**/.packages
+build/
+**/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+.metadata
+pubspec_overrides.yaml
+**/pubspec_overrides.yaml
+
+# Package-level lockfiles (workspace root pubspec.lock is kept for reproducible CI)
+packages/**/pubspec.lock
+
+# Melos
+.melos_tool/
+
+# Coverage & Test Reports
+coverage/
+**/coverage/
+test_results/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Platform / Native generated folders
+.android/
+.ios/
 DerivedData/
-
 .generated/
-
 *.pbxuser
 *.mode1v3
 *.mode2v3
 *.perspectivev3
-
 !default.pbxuser
 !default.mode1v3
 !default.mode2v3
 !default.perspectivev3
-
 xcuserdata
-
 *.moved-aside
 
-*.pyc
-*sync/
-Icon?
-.tags*
-
-build/
-.android/
-.ios/
-.flutter-plugins-dependencies
-
-# Symbolication related
+# Symbolication & Obfuscation
 app.*.symbols
-
-# Obfuscation related
 app.*.map.json

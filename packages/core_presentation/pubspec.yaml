@@ -1,0 +1,33 @@
+name: core_presentation
+description: Domain-agnostic presentation foundation with BaseBloc (State + SideEffect), Bloc widgets, CoreUseCase family, CoreResult, ActiveSessionManager, DeepLinkManager, and UI managers.
+version: 0.1.0
+publish_to: none
+
+resolution: workspace
+
+environment:
+  sdk: ^3.11.0
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  bloc: ^9.0.0
+  core_screen_name_provider:
+    path: ../core_screen_name_provider
+  core_utilities:
+    path: ../core_utilities
+  equatable: ^2.0.7
+  flutter_bloc: ^9.1.0
+  get_it: ^8.0.3
+  injectable: ^2.5.0
+  meta: ^1.16.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  bloc_test: ^10.0.0
+  build_runner: ^2.4.15
+  flutter_lints: ^6.0.0
+  injectable_generator: ^2.7.0
+  mocktail: ^1.0.4
