@@ -1,19 +1,13 @@
 # `core_persistence`
 
-Domain-agnostic key-value caching with optional TTL expiration, API rate limiting, and in-memory biometric session storage.
+Single-responsibility local key-value persistence layer with TTL expiration.
 
 ## Key Components
-
-| Component | Purpose |
-| --- | --- |
-| `CachingManager` | Unified async key-value interface with TTL support |
-| `SecureCachingManagerImpl` | Encrypted storage backed by `flutter_secure_storage` (`@Named(CachingQualifiers.secure)`) |
-| `StandardCachingManagerImpl` | General storage backed by `shared_preferences` (`@Named(CachingQualifiers.standard)`) |
-| `InMemoryCachingManagerImpl` | Fast ephemeral TTL cache (`@Named(CachingQualifiers.inMemory)`) |
-| `CacheKey` | Extensible domain-agnostic cache key value object |
-| `ApiRateLimiter` | Cooldown-based API call throttling |
-| `BiometricSessionHolder` | Ephemeral in-memory biometric session token holder |
+- `CachingManager` — Unified async key-value contract (`set`, `get`, `getOrDefault`, `containsKey`, `remove`, `clear`)
+- `SecureCachingManagerImpl` (`@Named(CachingQualifiers.secure)`) — Encrypted storage using modern `FlutterSecureStorage` platform defaults
+- `StandardCachingManagerImpl` (`@Named(CachingQualifiers.standard)`) — General storage via `SharedPreferences`
+- `InMemoryCachingManagerImpl` (`@Named(CachingQualifiers.inMemory)`) — Ephemeral TTL cache
+- `CacheKey` & `CacheEntry` — Extensible domain-agnostic cache key & TTL wrapper
 
 ## DI Registration
-
-Include `ExternalModule(CorePersistencePackageModule)` in your app's `@InjectableInit`. Inject using `@Named(CachingQualifiers.secure)` or `@Named(CachingQualifiers.standard)`.
+Include `ExternalModule(CorePersistencePackageModule)` in your app's `@InjectableInit`.

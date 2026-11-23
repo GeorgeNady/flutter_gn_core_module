@@ -1,6 +1,6 @@
 name: core_biometric
-description: Domain-agnostic biometric authentication and biometric-guarded cryptography (authentication + crypto sub-layers).
-version: 0.1.0
+description: Single-responsibility Flutter biometric authentication (local_auth) and ephemeral biometric session holder.
+version: 0.2.0
 publish_to: none
 
 resolution: workspace
@@ -12,10 +12,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  core_crypto:
-    path: ../core_crypto
-  core_utilities:
-    path: ../core_utilities
   equatable: ^2.0.7
   get_it: ^8.0.3
   injectable: ^2.5.0

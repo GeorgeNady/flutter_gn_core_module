@@ -1,11 +1,10 @@
-import 'package:core_utilities/core_utilities.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 import '../enums/http_error_code.dart';
+import '../models/network_models.dart';
 
-/// Pluggable parser that maps cross-cutting backend business error codes
-/// into [GeneralNetworkError] (e.g., clock skew, HMAC failure).
+/// Pluggable parser mapping cross-cutting backend error codes into [GeneralNetworkError].
 abstract interface class GeneralBusinessErrorParser {
   GeneralNetworkError? parse(ErrorResponse errorResponse);
 }
@@ -18,7 +17,7 @@ class DefaultGeneralBusinessErrorParser implements GeneralBusinessErrorParser {
   GeneralNetworkError? parse(ErrorResponse errorResponse) => null;
 }
 
-/// Pluggable parser for mapping Dio responses/exceptions into [RestResult].
+/// Pluggable parser mapping Dio responses/exceptions into [RestResult] or [RestErrorResult].
 abstract interface class ResponseParser {
   RestResult<T> parseSuccess<T>({
     required int? statusCode,
@@ -47,17 +46,11 @@ class DefaultResponseParser implements ResponseParser {
     required T? data,
     String? message,
   }) =>
-      RestResultSuccess<T>(
-        code: statusCode,
-        value: data,
-        message: message,
-      );
+      RestResultSuccess<T>(code: statusCode, value: data, message: message);
 
   @override
   RestResultFailure<T> parseFailure<T>(Object error, [StackTrace? stackTrace]) {
-    if (error is DioException) {
-      return _parseDioException<T>(error);
-    }
+    if (error is DioException) return _parseDioException<T>(error);
     if (error is FormatException) {
       return RestResultFailure<T>(
         errorType: const OtherNetworkError(

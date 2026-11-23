@@ -1,6 +1,6 @@
 name: core_presentation
-description: Domain-agnostic presentation foundation with BaseBloc (State + SideEffect), Bloc widgets, CoreUseCase family, CoreResult, ActiveSessionManager, DeepLinkManager, and UI managers.
-version: 0.1.0
+description: "Single-responsibility Flutter presentation layer: BaseBloc (State + SideEffect), Bloc widgets, ScreenNameProvider + RouteScreenNameObserver, ActiveSessionManager + SessionTimeoutScope, DeepLinkManager, and GeneralUIEvent."
+version: 0.2.0
 publish_to: none
 
 resolution: workspace
@@ -13,8 +13,8 @@ dependencies:
   flutter:
     sdk: flutter
   bloc: ^9.0.0
-  core_screen_name_provider:
-    path: ../core_screen_name_provider
+  core_domain:
+    path: ../core_domain
   core_utilities:
     path: ../core_utilities
   equatable: ^2.0.7
@@ -30,4 +30,3 @@ dev_dependencies:
   build_runner: ^2.4.15
   flutter_lints: ^6.0.0
   injectable_generator: ^2.7.0
-  mocktail: ^1.0.4

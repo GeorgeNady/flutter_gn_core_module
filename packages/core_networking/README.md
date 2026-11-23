@@ -1,19 +1,14 @@
-# `core_networking`
+# `core_networking` (Pure Dart)
 
-Modern Dio + Retrofit-compatible networking layer with pluggable response/error parsers, queued 401 token refresh, connectivity short-circuiting, and tag-based response caching.
+Self-contained, single-responsibility **Pure Dart** networking module owning all HTTP, transport result, SSL pinning, connectivity contract, rate limiting, and response caching concerns.
 
 ## Key Components
-
-| Component | Purpose |
-| --- | --- |
-| `DioFactory` | Builds an ordered, configured `Dio` instance from `NetworkConfig` and optional plugins |
-| `SafeApiCaller` | Executes Dio/Retrofit calls and maps outcomes into `RestResult<T>` / `RestErrorResult<T, E>` |
-| `ResponseParser` / `GeneralBusinessErrorParser` | Pluggable response & error mapping contracts (override for custom API envelopes) |
-| `TokenProvider` / `TokenRefresher` / `HeadersProvider` | Pluggable auth & custom header contracts |
-| Interceptors | `ConnectivityInterceptor`, `HeadersInterceptor`, `AuthorizationInterceptor`, `RefreshInterceptor` (`QueuedInterceptor`), `EmptyStrippingInterceptor`, `NetworkCacheInterceptor`, `CacheInvalidationInterceptor`, `CoreLoggerInterceptor` |
-| `NetworkCachingManager` | TTL + tag-based HTTP response caching |
-| `SafeEnumConverter` | Fault-tolerant `JsonConverter` for backend enums |
+- **Config & SSL**: `NetworkConfig`, `UrlsProvider`, `CertificateProvider`, `SslConfiguration` (wired into `DioFactory` via conditional IO/Web adapter)
+- **Transport Results & Models**: `RestResult<T>`, `RestErrorResult<T, E>`, `CoreResponse<T>`, `ErrorResponse`, `FlexibleMessage`, `NetworkError`, `NetworkException`, `EmptyJsonValueStripper`
+- **Connectivity & Throttling**: `ConnectivityMonitor` contract (implemented by `core_device`), `ApiRateLimiter`
+- **Client & Execution**: `DioFactory`, `SafeApiCaller`, pluggable `ResponseParser`, `GeneralBusinessErrorParser`, `TokenProvider`, `TokenRefresher`, `HeadersProvider`, `SafeEnumConverter`
+- **Interceptors**: `ConnectivityInterceptor`, `HeadersInterceptor`, `AuthorizationInterceptor`, `RefreshInterceptor` (wired with optional `GlobalErrorSender`), `EmptyStrippingInterceptor`, `NetworkCacheInterceptor`, `CacheInvalidationInterceptor`, `CoreLoggerInterceptor`
+- **Caching**: Self-contained `NetworkCachingManager` with TTL & tag invalidation
 
 ## DI Registration
-
 Include `ExternalModule(CoreNetworkingPackageModule)` in your app's `@InjectableInit`.

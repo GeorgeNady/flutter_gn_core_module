@@ -36,7 +36,6 @@ abstract class BaseBloc<E extends BaseEvent, SE extends BaseSideEffect,
   final StreamController<SE> _sideEffectController =
       StreamController<SE>.broadcast();
 
-  /// Stream of one-off side effects consumed by UI widgets.
   Stream<SE> get sideEffects => _sideEffectController.stream;
 
   @protected

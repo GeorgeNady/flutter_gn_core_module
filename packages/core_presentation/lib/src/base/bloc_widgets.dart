@@ -20,7 +20,7 @@ abstract class StatelessBlocWidget<
   }
 }
 
-/// Stateful widget wired to an ancestor [BaseBloc], with built-in side-effect subscription.
+/// Stateful widget wired to an ancestor [BaseBloc], with automatic side-effect subscription.
 abstract class StatefulBlocWidget<
     B extends BaseBloc<BaseEvent, BaseSideEffect, BaseState>>
     extends StatefulWidget {
@@ -45,7 +45,6 @@ abstract class StatefulBlocWidgetState<
     });
   }
 
-  /// Override to react to one-shot side effects (navigation, dialogs, snackbars).
   void onSideEffect(BuildContext context, SE effect) {}
 
   @override
@@ -96,11 +95,10 @@ class _BlocSideEffectListenerState<
   }
 
   void _subscribe() {
-    final targetBloc = widget.bloc ?? BlocProvider.of<B>(context, listen: false);
+    final targetBloc =
+        widget.bloc ?? BlocProvider.of<B>(context, listen: false);
     _subscription = targetBloc.sideEffects.listen((effect) {
-      if (mounted) {
-        widget.onSideEffect(context, effect);
-      }
+      if (mounted) widget.onSideEffect(context, effect);
     });
   }
 

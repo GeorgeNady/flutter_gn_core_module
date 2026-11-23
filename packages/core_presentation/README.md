@@ -1,20 +1,14 @@
 # `core_presentation`
 
-Domain-agnostic presentation foundation built on `flutter_bloc` (`BaseBloc` with State + SideEffect) and the modern `CoreUseCase` family.
+Single-responsibility Flutter presentation package: BLoC architecture, screen tracking, Flutter lifecycle session timeouts, UI events, and deep link resolution.
 
 ## Key Components
-
-| Component | Purpose |
-| --- | --- |
-| `BaseBloc<E, SE, S>` | BLoC base class with typed reactive state and one-shot `sideEffects` broadcast stream |
-| `StatelessBlocWidget` / `StatefulBlocWidget` / `BlocSideEffectListener` | Ergonomic widget bindings for `BaseBloc` and side-effect subscriptions |
-| `CoreResult<T>` | Presentation sealed result (`CoreSuccess` / `CoreFailure` subtypes) |
-| `CoreUseCase` family | `CoreUseCase`, `CoreFlowUseCase`, `CoreResultUseCase`, `CoreResultErrorUseCase`, `CoreOfflineFirstFlowUseCase`, `ErrorMapper`, `ResultErrorMapper` |
-| `GeneralUIEvent` / `GeneralUIEventHandler` | Cross-cutting UI event abstraction (loading, messages, session expiry, offline) |
-| `ActiveSessionManager` | Foreground inactivity & background return timeout tracker |
-| `DeepLinkManager` / `DeepLinkMatcher` | Router-agnostic deep link resolver & pending link buffer |
-| Platform Contracts | `CoreNavigator`, `ResultNavigator`, `PermissionManager`, `FileManager`, `ShareSheetManager` |
+- `BaseBloc<E, SE, S>` — BLoC base with reactive state and one-shot `sideEffects` broadcast stream
+- `StatelessBlocWidget`, `StatefulBlocWidget`, `BlocSideEffectListener` — Ergonomic Flutter widget bindings
+- `ScreenNameProvider` & `RouteScreenNameObserver` — Active route tracking for analytics, logging, and headers
+- `ActiveSessionManager` & `SessionTimeoutScope` — Automatic Flutter `AppLifecycleListener` + pointer-activity session timeout tracking
+- `DeepLinkManager`, `DeepLinkMatcher`, `DeepLinkRoute` — Router-agnostic deep link resolution & post-login pending link buffer
+- `GeneralUIEvent`, `GeneralUIEventHandler`, `UiMode`
 
 ## DI Registration
-
 Include `ExternalModule(CorePresentationPackageModule)` in your app's `@InjectableInit`.

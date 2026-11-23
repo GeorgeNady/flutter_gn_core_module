@@ -1,6 +1,6 @@
 name: core_persistence
-description: Domain-agnostic persistence layer with pluggable CachingManager (secure, standard, in-memory), TTL expiration, ApiRateLimiter, and BiometricSessionHolder.
-version: 0.1.0
+description: Single-responsibility local persistence layer providing CachingManager (secure, standard, in-memory) with TTL expiration and extensible CacheKey.
+version: 0.2.0
 publish_to: none
 
 resolution: workspace
@@ -26,4 +26,3 @@ dev_dependencies:
   build_runner: ^2.4.15
   flutter_lints: ^6.0.0
   injectable_generator: ^2.7.0
-  mocktail: ^1.0.4

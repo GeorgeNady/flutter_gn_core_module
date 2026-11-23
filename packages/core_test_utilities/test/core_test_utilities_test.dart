@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:core_biometric/core_biometric.dart';
+import 'package:core_crypto/core_crypto.dart';
+import 'package:core_device/core_device.dart';
+import 'package:core_networking/core_networking.dart';
 import 'package:core_persistence/core_persistence.dart';
 import 'package:core_presentation/core_presentation.dart';
-import 'package:core_screen_name_provider/core_screen_name_provider.dart';
 import 'package:core_test_utilities/core_test_utilities.dart';
 import 'package:core_utilities/core_utilities.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,20 +16,6 @@ class _SampleUser {
   const _SampleUser(this.id, this.email);
   final int id;
   final String email;
-}
-
-class _FakePagingSource extends CorePagingSource<int, String> {
-  @override
-  Future<PagingLoadResult<int, String>> load(PagingLoadParams<int> params) async {
-    final page = params.key ?? 1;
-    if (page == 1) {
-      return const PagingLoadPage<int, String>(
-        data: ['a', 'b'],
-        nextKey: 2,
-      );
-    }
-    return const PagingLoadPage<int, String>(data: ['c']);
-  }
 }
 
 void main() {
@@ -56,30 +45,36 @@ void main() {
     await observer.dispose();
   });
 
-  test('collectPages drains multi-page CorePagingSource', () async {
-    final items = await collectPages<int, String>(
-      _FakePagingSource(),
-      initialKey: 1,
-    );
-    expect(items, ['a', 'b', 'c']);
-  });
-
-  test('DI smoke test: core microPackages register cleanly together into GetIt',
+  test('Full DI smoke test: all 7 microPackages compose cleanly into one GetIt',
       () async {
     final sl = GetIt.asNewInstance();
     final gh = GetItHelper(sl);
 
     await CoreUtilitiesPackageModule().init(gh);
-    await CoreScreenNameProviderPackageModule().init(gh);
+    await CoreCryptoPackageModule().init(gh);
+    await CoreNetworkingPackageModule().init(gh);
     await CorePersistencePackageModule().init(gh);
+    await CoreBiometricPackageModule().init(gh);
+    await CoreDevicePackageModule().init(gh);
     await CorePresentationPackageModule().init(gh);
 
     expect(sl.isRegistered<TimeUtilsProvider>(), isTrue);
-    expect(sl.isRegistered<ScreenNameProvider>(), isTrue);
+    expect(sl.isRegistered<ConfigurationManager>(), isTrue);
+    expect(sl.isRegistered<CryptoManager>(), isTrue);
+    expect(sl.isRegistered<SignatureProvider>(), isTrue);
+    expect(sl.isRegistered<DioFactory>(), isTrue);
+    expect(sl.isRegistered<SafeApiCaller>(), isTrue);
+    expect(sl.isRegistered<ApiRateLimiter>(), isTrue);
+    expect(sl.isRegistered<NetworkCachingManager>(), isTrue);
+    expect(sl.isRegistered<ConnectivityMonitor>(), isTrue);
+    expect(sl.isRegistered<DeviceInfoProvider>(), isTrue);
+    expect(sl.isRegistered<BiometricProvider>(), isTrue);
+    expect(sl.isRegistered<BiometricSessionHolder>(), isTrue);
     expect(
-      sl.isRegistered<CachingManager>(instanceName: CachingQualifiers.inMemory),
+      sl.isRegistered<CachingManager>(instanceName: CachingQualifiers.secure),
       isTrue,
     );
+    expect(sl.isRegistered<ScreenNameProvider>(), isTrue);
     expect(sl.isRegistered<ActiveSessionManager>(), isTrue);
     expect(sl.isRegistered<DeepLinkManager>(), isTrue);
 

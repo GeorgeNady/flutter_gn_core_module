@@ -14,13 +14,9 @@ abstract final class CachingQualifiers {
   static const String inMemory = 'in_memory_caching_manager';
 }
 
-/// Unified key-value caching contract with optional TTL expiration.
+/// Unified key-value persistence contract with optional TTL expiration.
 abstract interface class CachingManager {
-  Future<void> set(
-    CacheKey key,
-    String value, {
-    Duration? ttl,
-  });
+  Future<void> set(CacheKey key, String value, {Duration? ttl});
 
   Future<String?> get(CacheKey key);
 
@@ -33,12 +29,12 @@ abstract interface class CachingManager {
   Future<void> clear();
 }
 
-/// Encrypted persistence implementation backed by [FlutterSecureStorage].
+/// Encrypted persistence backed by [FlutterSecureStorage].
 @Named(CachingQualifiers.secure)
 @LazySingleton(as: CachingManager)
 class SecureCachingManagerImpl implements CachingManager {
   const SecureCachingManagerImpl(
-    @Named('core_persistence_secure_storage') this._storage,
+    this._storage,
     this._timeUtilsProvider,
   );
 
@@ -92,7 +88,7 @@ class SecureCachingManagerImpl implements CachingManager {
   }
 }
 
-/// Standard key-value persistence implementation backed by [SharedPreferences].
+/// Standard key-value persistence backed by [SharedPreferences].
 @Named(CachingQualifiers.standard)
 @LazySingleton(as: CachingManager)
 class StandardCachingManagerImpl implements CachingManager {
@@ -158,7 +154,7 @@ class StandardCachingManagerImpl implements CachingManager {
   }
 }
 
-/// Lightweight in-memory [CachingManager] with TTL support (useful for session caching & tests).
+/// Ephemeral in-memory [CachingManager] with TTL support.
 @Named(CachingQualifiers.inMemory)
 @LazySingleton(as: CachingManager)
 class InMemoryCachingManagerImpl implements CachingManager {

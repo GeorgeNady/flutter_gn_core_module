@@ -1,5 +1,5 @@
 name: flutter_core_workspace
-description: Domain-agnostic multi-module Flutter/Dart core monorepo.
+description: Domain-agnostic, SRP-strict multi-module Flutter/Dart core monorepo.
 publish_to: none
 
 environment:
@@ -7,12 +7,12 @@ environment:
 
 workspace:
   - packages/core_utilities
-  - packages/core_screen_name_provider
-  - packages/core_configurations
   - packages/core_crypto
-  - packages/core_biometric
-  - packages/core_persistence
   - packages/core_networking
+  - packages/core_domain
+  - packages/core_persistence
+  - packages/core_biometric
+  - packages/core_device
   - packages/core_presentation
   - packages/core_test_utilities
 
@@ -38,17 +38,14 @@ melos:
       packageFilters:
         dependsOn: build_runner
     test:dart:
-      description: Run pure Dart unit tests.
+      description: Run pure Dart package unit tests.
       exec: dart test
       packageFilters:
         flutter: false
         dirExists: test
     test:flutter:
-      description: Run Flutter package tests.
-      run: melos exec --concurrency=1 -- "flutter test"
-      packageFilters:
-        flutter: true
-        dirExists: test
+      description: Run Flutter package unit & widget tests.
+      run: melos exec --concurrency=1 --flutter --dir-exists=test -- "flutter test"
     test:
-      description: Run all unit and widget tests across the workspace.
-      run: melos run test:dart && melos run test:flutter
+      description: Run all Dart and Flutter tests across the workspace.
+      run: melos run test:dart --no-select && melos run test:flutter --no-select

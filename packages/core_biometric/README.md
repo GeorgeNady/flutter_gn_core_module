@@ -1,17 +1,13 @@
 # `core_biometric`
 
-Biometric authentication and biometric-gated cryptography split into two clean layers (`authentication/` and `crypto/`).
+Single-responsibility Flutter biometric authentication module with zero internal package dependencies.
 
 ## Key Components
+- `BiometricProvider` (`local_auth`) — Capability checks (`isDeviceSupported`, `canCheckBiometrics`, `canAuthenticate`, `getAvailableBiometrics`) and user prompts returning sealed `BiometricAuthResult`
+- `BiometricPromptInfo` & `AuthenticationErrorType` — Normalized prompt config & error mapping across Android and iOS
+- `BiometricSessionHolder` — Ephemeral in-memory biometric session holder
 
-| Component | Purpose |
-| --- | --- |
-| `BiometricProvider` | Platform biometric capability checks and user prompt (`local_auth`) returning sealed `BiometricAuthResult` |
-| `BiometricPromptInfo` | Prompt configuration (`localizedReason`, `biometricOnly`, `stickyAuth`) |
-| `AuthenticationErrorType` | Normalized error enum across Android & iOS |
-| `BiometricCryptoProvider` | Biometric-gated AES-GCM encryption/decryption backed by `KeystoreManager` |
-| `BaseBiometricException` | Sealed exceptions: `NotSecuredDeviceException`, `BiometricDisabledException`, `BiometricChangedException`, `NotAuthenticatedException` |
+> **Security Note:** Software-AES decryption gated only by `local_auth`'s boolean return value is not hardware-enforced like Android's `BiometricPrompt.CryptoObject`. Apps requiring OS/TEE biometric-bound secret keys should use native Keychain/Keystore biometric access control (e.g., `biometric_storage` or a dedicated platform channel).
 
 ## DI Registration
-
-Include `ExternalModule(CoreBiometricPackageModule)` (along with `CoreCryptoPackageModule` and `CoreUtilitiesPackageModule`) in your app's `@InjectableInit`.
+Include `ExternalModule(CoreBiometricPackageModule)` in your app's `@InjectableInit`.

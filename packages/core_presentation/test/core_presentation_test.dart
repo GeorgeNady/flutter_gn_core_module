@@ -1,5 +1,5 @@
 import 'package:core_presentation/core_presentation.dart';
-import 'package:core_utilities/core_utilities.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _CounterIncrement extends BaseEvent {
@@ -28,32 +28,16 @@ class _CounterBloc
     on<_CounterIncrement>((event, emit) {
       final next = state.count + 1;
       emit(_CounterState(next));
-      if (next == 2) {
-        emitSideEffect(_CounterMilestone(next));
-      }
+      if (next == 2) emitSideEffect(_CounterMilestone(next));
     });
   }
-}
-
-class _SampleUseCase extends CoreResultUseCase<NoParams, String> {
-  _SampleUseCase(this.result);
-  final RestResult<String> result;
-
-  @override
-  Future<CoreResult<String>> execute(NoParams input) async => switch (result) {
-        final RestResultSuccess<String> s => handleSuccess(s),
-        final RestResultFailure<String> f => handleFailure(f),
-      };
 }
 
 class _SimpleMatcher implements DeepLinkMatcher {
   @override
   DeepLinkRoute? match(Uri uri) {
     if (uri.path == '/items') {
-      return DeepLinkRoute(
-        path: '/items',
-        queryParameters: uri.queryParameters,
-      );
+      return DeepLinkRoute(path: '/items', queryParameters: uri.queryParameters);
     }
     return null;
   }
@@ -79,30 +63,28 @@ void main() {
     });
   });
 
-  group('CoreResultUseCase', () {
-    test('maps RestResultSuccess to CoreSuccess and RestResultFailure to CoreFailure',
-        () async {
-      final okUseCase = _SampleUseCase(
-        const RestResultSuccess<String>(code: 200, value: 'data'),
+  group('ScreenNameProvider & RouteScreenNameObserver', () {
+    test('tracks route pushes and pops cleanly', () {
+      final provider = ScreenNameProviderImpl();
+      final observer = RouteScreenNameObserver(provider);
+
+      final homeRoute = MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/home'),
+        builder: (_) => const SizedBox.shrink(),
       );
-      expect(
-        await okUseCase(const NoParams()),
-        const CoreSuccess<String>(code: 200, data: 'data'),
+      final detailsRoute = MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/details'),
+        builder: (_) => const SizedBox.shrink(),
       );
 
-      final unauthUseCase = _SampleUseCase(
-        RestResultFailure<String>(
-          errorType: const NetworkConnectionError(
-            NetworkConnectionErrorType.unauthorized,
-          ),
-          errorReason: 'Unauthorized',
-          exception: Exception('401'),
-        ),
-      );
-      expect(
-        await unauthUseCase(const NoParams()),
-        isA<CoreUnauthorizedFailure<String>>(),
-      );
+      observer.didPush(homeRoute, null);
+      expect(provider.getCurrentScreenName(), '/home');
+
+      observer.didPush(detailsRoute, homeRoute);
+      expect(provider.getCurrentScreenName(), '/details');
+
+      observer.didPop(detailsRoute, homeRoute);
+      expect(provider.getCurrentScreenName(), '/home');
     });
   });
 

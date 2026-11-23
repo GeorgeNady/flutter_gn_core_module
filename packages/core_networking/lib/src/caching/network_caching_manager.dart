@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:core_persistence/core_persistence.dart';
+import 'package:core_utilities/core_utilities.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
@@ -20,7 +20,18 @@ class NetworkCachePolicy extends Equatable {
   List<Object?> get props => [ttl, tags, forceRefresh];
 }
 
-/// Manages HTTP response caching with TTL and tag-based invalidation.
+class _CachedResponseEntry {
+  const _CachedResponseEntry({
+    required this.encodedJson,
+    required this.expiresAtEpochMillis,
+  });
+
+  final String encodedJson;
+  final int expiresAtEpochMillis;
+}
+
+/// Self-contained HTTP response cache manager with TTL & tag-based invalidation
+/// (no dependency on `core_persistence`).
 abstract interface class NetworkCachingManager {
   Future<Object?> get(String cacheKey);
 
@@ -40,11 +51,11 @@ abstract interface class NetworkCachingManager {
 
 @LazySingleton(as: NetworkCachingManager)
 class NetworkCachingManagerImpl implements NetworkCachingManager {
-  NetworkCachingManagerImpl(
-    @Named(CachingQualifiers.inMemory) this._cachingManager,
-  );
+  NetworkCachingManagerImpl(this._timeUtilsProvider);
 
-  final CachingManager _cachingManager;
+  final TimeUtilsProvider _timeUtilsProvider;
+  final Map<String, _CachedResponseEntry> _entries =
+      <String, _CachedResponseEntry>{};
   final Map<String, Set<String>> _tagIndex = <String, Set<String>>{};
 
   static String buildCacheKey({
@@ -55,12 +66,16 @@ class NetworkCachingManagerImpl implements NetworkCachingManager {
 
   @override
   Future<Object?> get(String cacheKey) async {
-    final raw = await _cachingManager.get(CacheKey(cacheKey));
-    if (raw == null) return null;
+    final entry = _entries[cacheKey];
+    if (entry == null) return null;
+    if (_timeUtilsProvider.currentEpochMillis() >= entry.expiresAtEpochMillis) {
+      await invalidateKey(cacheKey);
+      return null;
+    }
     try {
-      return jsonDecode(raw);
+      return jsonDecode(entry.encodedJson);
     } on FormatException {
-      return raw;
+      return entry.encodedJson;
     }
   }
 
@@ -71,8 +86,12 @@ class NetworkCachingManagerImpl implements NetworkCachingManager {
     required Duration ttl,
     List<String> tags = const <String>[],
   }) async {
-    final encoded = jsonEncode(data);
-    await _cachingManager.set(CacheKey(cacheKey), encoded, ttl: ttl);
+    final expiresAt =
+        _timeUtilsProvider.currentEpochMillis() + ttl.inMilliseconds;
+    _entries[cacheKey] = _CachedResponseEntry(
+      encodedJson: jsonEncode(data),
+      expiresAtEpochMillis: expiresAt,
+    );
     for (final tag in tags) {
       (_tagIndex[tag] ??= <String>{}).add(cacheKey);
     }
@@ -80,7 +99,7 @@ class NetworkCachingManagerImpl implements NetworkCachingManager {
 
   @override
   Future<void> invalidateKey(String cacheKey) async {
-    await _cachingManager.remove(CacheKey(cacheKey));
+    _entries.remove(cacheKey);
     for (final keys in _tagIndex.values) {
       keys.remove(cacheKey);
     }
@@ -92,14 +111,14 @@ class NetworkCachingManagerImpl implements NetworkCachingManager {
       final keys = _tagIndex.remove(tag);
       if (keys == null) continue;
       for (final key in keys) {
-        await _cachingManager.remove(CacheKey(key));
+        _entries.remove(key);
       }
     }
   }
 
   @override
   Future<void> clearAll() async {
+    _entries.clear();
     _tagIndex.clear();
-    await _cachingManager.clear();
   }
 }

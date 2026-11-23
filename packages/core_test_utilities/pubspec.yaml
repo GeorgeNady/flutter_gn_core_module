@@ -1,6 +1,6 @@
 name: core_test_utilities
-description: Reusable dev-only testing utilities including FixtureFactory, RandomData, TestStreamObserver, BlocSideEffectTestHelper, PagingTestUtils, and core fakes.
-version: 0.1.0
+description: Dev-only testing utilities including FixtureFactory, RandomData, TestStreamObserver, BlocSideEffectCollector, and reusable core fakes.
+version: 0.2.0
 publish_to: none
 
 resolution: workspace
@@ -12,12 +12,20 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  core_biometric:
+    path: ../core_biometric
+  core_crypto:
+    path: ../core_crypto
+  core_device:
+    path: ../core_device
+  core_domain:
+    path: ../core_domain
+  core_networking:
+    path: ../core_networking
   core_persistence:
     path: ../core_persistence
   core_presentation:
     path: ../core_presentation
-  core_screen_name_provider:
-    path: ../core_screen_name_provider
   core_utilities:
     path: ../core_utilities
   flutter_test:

@@ -1,13 +1,14 @@
-import 'package:core_screen_name_provider/core_screen_name_provider.dart';
 import 'package:core_utilities/core_utilities.dart';
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 
 import '../auth/token_contracts.dart';
 import '../caching/network_caching_manager.dart';
+import '../connectivity/connectivity_monitor.dart';
 import '../enums/http_error_code.dart';
+import '../models/network_models.dart';
 
-/// Short-circuits requests immediately when the device has no network connectivity.
+/// Short-circuits requests immediately when the device has no connectivity.
 class ConnectivityInterceptor extends Interceptor {
   ConnectivityInterceptor(this._connectivityMonitor);
 
@@ -36,18 +37,15 @@ class ConnectivityInterceptor extends Interceptor {
   }
 }
 
-/// Injects standard headers (`Accept-Language`, `Screen-Name`) plus any custom app headers.
+/// Injects standard headers (`Accept-Language`) plus any app-specific headers via [HeadersProvider].
 class HeadersInterceptor extends Interceptor {
   HeadersInterceptor({
     LocaleManager? localeManager,
-    ScreenNameProvider? screenNameProvider,
     HeadersProvider? headersProvider,
   })  : _localeManager = localeManager,
-        _screenNameProvider = screenNameProvider,
         _headersProvider = headersProvider;
 
   final LocaleManager? _localeManager;
-  final ScreenNameProvider? _screenNameProvider;
   final HeadersProvider? _headersProvider;
 
   @override
@@ -60,11 +58,6 @@ class HeadersInterceptor extends Interceptor {
         ApiHeaderKey.acceptLanguage,
         () => _localeManager.languageCode,
       );
-    }
-
-    final screenName = _screenNameProvider?.getCurrentScreenName();
-    if (screenName != null && screenName.isNotEmpty) {
-      options.headers.putIfAbsent(ApiHeaderKey.screenName, () => screenName);
     }
 
     if (_headersProvider != null) {
@@ -102,13 +95,15 @@ class AuthorizationInterceptor extends Interceptor {
   }
 }
 
-/// Queued 401 token refresh interceptor that refreshes once and retries failed requests safely.
+/// Queued 401 token refresh interceptor. Optionally broadcasts a global
+/// `NETWORK_SESSION_EXPIRED` event via [GlobalErrorSender] if refresh fails.
 class RefreshInterceptor extends QueuedInterceptor {
   RefreshInterceptor({
     required Dio dio,
     required TokenRefresher tokenRefresher,
     this.scheme = 'Bearer',
     this.onRefreshFailed,
+    this.globalErrorSender,
   })  : _dio = dio,
         _tokenRefresher = tokenRefresher;
 
@@ -116,6 +111,7 @@ class RefreshInterceptor extends QueuedInterceptor {
   final TokenRefresher _tokenRefresher;
   final String scheme;
   final Future<void> Function()? onRefreshFailed;
+  final GlobalErrorSender? globalErrorSender;
 
   static const _retriedKey = '_core_refresh_retried';
 
@@ -137,7 +133,7 @@ class RefreshInterceptor extends QueuedInterceptor {
     try {
       final newToken = await _tokenRefresher.refreshToken();
       if (newToken == null || newToken.isEmpty) {
-        await onRefreshFailed?.call();
+        await _notifyRefreshFailure();
         handler.next(err);
         return;
       }
@@ -149,13 +145,23 @@ class RefreshInterceptor extends QueuedInterceptor {
       final response = await _dio.fetch<dynamic>(requestOptions);
       handler.resolve(response);
     } catch (_) {
-      await onRefreshFailed?.call();
+      await _notifyRefreshFailure();
       handler.next(err);
     }
   }
+
+  Future<void> _notifyRefreshFailure() async {
+    await onRefreshFailed?.call();
+    globalErrorSender?.emitError(
+      const GlobalErrorEvent(
+        code: NetworkGlobalErrorCodes.sessionExpired,
+        message: 'Session expired and token refresh failed.',
+      ),
+    );
+  }
 }
 
-/// Strips empty string values from outgoing JSON request bodies when enabled.
+/// Strips empty string values from outgoing JSON payloads when enabled.
 class EmptyStrippingInterceptor extends Interceptor {
   EmptyStrippingInterceptor({
     EmptyJsonValueStripper? stripper,
@@ -219,7 +225,8 @@ class NetworkCacheInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) async {
-    final policy = response.requestOptions.extra[NetworkRequestExtras.cachePolicy];
+    final policy =
+        response.requestOptions.extra[NetworkRequestExtras.cachePolicy];
     if (policy is NetworkCachePolicy &&
         response.requestOptions.method.toUpperCase() == 'GET' &&
         (response.statusCode ?? 0) >= 200 &&
@@ -263,7 +270,11 @@ class CacheInvalidationInterceptor extends Interceptor {
 class CoreLoggerInterceptor extends Interceptor {
   CoreLoggerInterceptor({
     Logger? logger,
-    this.redactedHeaders = const <String>{'authorization', 'cookie', 'x-api-key'},
+    this.redactedHeaders = const <String>{
+      'authorization',
+      'cookie',
+      'x-api-key',
+    },
   }) : _logger = logger ?? Logger(printer: PrettyPrinter(methodCount: 0));
 
   final Logger _logger;

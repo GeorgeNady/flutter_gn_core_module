@@ -7,9 +7,12 @@
 
 import 'dart:async' as _i687;
 
-import 'package:core_presentation/src/managers/active_session_manager.dart'
-    as _i959;
-import 'package:core_presentation/src/managers/deep_link_manager.dart' as _i205;
+import 'package:core_presentation/src/navigation/deep_link_manager.dart'
+    as _i791;
+import 'package:core_presentation/src/navigation/screen_name_provider.dart'
+    as _i706;
+import 'package:core_presentation/src/session/active_session_manager.dart'
+    as _i779;
 import 'package:core_utilities/core_utilities.dart' as _i873;
 import 'package:injectable/injectable.dart' as _i526;
 
@@ -17,10 +20,14 @@ class CorePresentationPackageModule extends _i526.MicroPackageModule {
 // initializes the registration of main-scope dependencies inside of GetIt
   @override
   _i687.FutureOr<void> init(_i526.GetItHelper gh) {
-    gh.lazySingleton<_i205.DeepLinkManager>(() => _i205.DeepLinkManagerImpl());
-    gh.lazySingleton<_i959.ActiveSessionManager>(
-      () => _i959.ActiveSessionManagerImpl(gh<_i873.TimeUtilsProvider>()),
+    gh.lazySingleton<_i779.ActiveSessionManager>(
+      () => _i779.ActiveSessionManagerImpl(gh<_i873.TimeUtilsProvider>()),
       dispose: (i) => i.dispose(),
     );
+    gh.lazySingleton<_i706.ScreenNameProvider>(
+      () => _i706.ScreenNameProviderImpl(),
+      dispose: (i) => i.dispose(),
+    );
+    gh.lazySingleton<_i791.DeepLinkManager>(() => _i791.DeepLinkManagerImpl());
   }
 }

@@ -27,35 +27,4 @@ void main() {
       expect(await cache.getOrDefault(key, 'fallback'), 'fallback');
     });
   });
-
-  group('ApiRateLimiterImpl', () {
-    test('throttles calls within cooldown window and allows after expiry', () {
-      final clock = _ManualClock(10000);
-      final limiter = ApiRateLimiterImpl(clock);
-
-      expect(limiter.shouldFetch('/users', const Duration(seconds: 10)), isTrue);
-      expect(limiter.shouldFetch('/users', const Duration(seconds: 10)), isFalse);
-
-      clock.epochMs += 10000;
-      expect(limiter.shouldFetch('/users', const Duration(seconds: 10)), isTrue);
-
-      limiter.reset('/users');
-      expect(limiter.shouldFetch('/users', const Duration(seconds: 10)), isTrue);
-    });
-  });
-
-  group('BiometricSessionHolderImpl', () {
-    test('holds and clears ephemeral session data', () {
-      final holder = BiometricSessionHolderImpl();
-      expect(holder.hasActiveSession, isFalse);
-
-      holder.setSessionData('ephemeral-token');
-      expect(holder.hasActiveSession, isTrue);
-      expect(holder.getSessionData(), 'ephemeral-token');
-
-      holder.clearSession();
-      expect(holder.hasActiveSession, isFalse);
-      expect(holder.getSessionData(), isNull);
-    });
-  });
 }

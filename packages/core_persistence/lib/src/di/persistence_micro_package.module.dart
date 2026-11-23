@@ -7,8 +7,6 @@
 
 import 'dart:async' as _i687;
 
-import 'package:core_persistence/src/api_rate_limiter/api_rate_limiter.dart'
-    as _i1012;
 import 'package:core_persistence/src/caching_manager/caching_manager.dart'
     as _i560;
 import 'package:core_persistence/src/di/persistence_micro_package.dart'
@@ -23,17 +21,11 @@ class CorePersistencePackageModule extends _i526.MicroPackageModule {
   @override
   _i687.FutureOr<void> init(_i526.GetItHelper gh) {
     final corePersistenceModule = _$CorePersistenceModule();
-    gh.lazySingleton<_i1012.BiometricSessionHolder>(
-        () => _i1012.BiometricSessionHolderImpl());
-    gh.lazySingleton<_i1012.ApiRateLimiter>(
-        () => _i1012.ApiRateLimiterImpl(gh<_i873.TimeUtilsProvider>()));
+    gh.lazySingleton<_i558.FlutterSecureStorage>(
+        () => corePersistenceModule.secureStorage);
     gh.lazySingleton<_i560.CachingManager>(
       () => _i560.InMemoryCachingManagerImpl(gh<_i873.TimeUtilsProvider>()),
       instanceName: 'in_memory_caching_manager',
-    );
-    gh.lazySingleton<_i558.FlutterSecureStorage>(
-      () => corePersistenceModule.persistenceSecureStorage,
-      instanceName: 'core_persistence_secure_storage',
     );
     gh.lazySingleton<_i560.CachingManager>(
       () => _i560.StandardCachingManagerImpl(
@@ -44,8 +36,7 @@ class CorePersistencePackageModule extends _i526.MicroPackageModule {
     );
     gh.lazySingleton<_i560.CachingManager>(
       () => _i560.SecureCachingManagerImpl(
-        gh<_i558.FlutterSecureStorage>(
-            instanceName: 'core_persistence_secure_storage'),
+        gh<_i558.FlutterSecureStorage>(),
         gh<_i873.TimeUtilsProvider>(),
       ),
       instanceName: 'secure_caching_manager',

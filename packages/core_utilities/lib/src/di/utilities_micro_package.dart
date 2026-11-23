@@ -1,4 +1,3 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:injectable/injectable.dart';
 
 import '../errors/global_error_bus.dart';
@@ -9,9 +8,6 @@ void initCoreUtilitiesMicroPackage() {}
 
 @module
 abstract class CoreUtilitiesModule {
-  @lazySingleton
-  Connectivity get connectivity => Connectivity();
-
   @lazySingleton
   GlobalErrorSender globalErrorSender(GlobalErrorBus bus) => bus;
 

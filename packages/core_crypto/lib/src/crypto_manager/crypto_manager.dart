@@ -4,12 +4,11 @@ import 'dart:typed_data';
 import 'package:injectable/injectable.dart';
 
 import '../encoder/encoder.dart';
-import '../encryption_provider/encryption_provider.dart';
-import '../enums/algorithms_enum.dart';
-import '../key_providers/key_providers.dart';
-import '../keystore_manager/keystore_manager.dart';
+import '../models/crypto_models.dart';
+import '../providers/key_providers.dart';
+import '../providers/symmetric_and_hashing.dart';
 
-/// High-level facade orchestrating symmetric encryption, hashing, and keystore keys.
+/// Pure-Dart cryptographic facade for symmetric encryption, key lifecycle, and hashing.
 abstract interface class CryptoManager {
   Future<EncryptedPayload> encryptText({
     required String plainText,
@@ -23,7 +22,11 @@ abstract interface class CryptoManager {
     CryptoAlgorithm algorithm = CryptoAlgorithm.aesGcm256,
   });
 
-  Future<Uint8List> getOrCreateKey(String alias, {int lengthBytes = 32});
+  Future<Uint8List> getOrCreateKey({
+    required String alias,
+    required KeystoreManager keystore,
+    int lengthBytes = 32,
+  });
 
   Future<String> hashSha256Hex(String input);
 
@@ -42,7 +45,6 @@ class CryptoManagerImpl implements CryptoManager {
     this._aesCbc,
     this._hashingProvider,
     this._secretKeyProvider,
-    this._keystoreManager,
     this._encoder,
   );
 
@@ -50,7 +52,6 @@ class CryptoManagerImpl implements CryptoManager {
   final AesCbcEncryptionProvider _aesCbc;
   final HashingProvider _hashingProvider;
   final SecretKeyProvider _secretKeyProvider;
-  final KeystoreManager _keystoreManager;
   final Encoder _encoder;
 
   SymmetricEncryptionProvider _resolveSymmetric(CryptoAlgorithm algorithm) =>
@@ -89,14 +90,18 @@ class CryptoManagerImpl implements CryptoManager {
   }
 
   @override
-  Future<Uint8List> getOrCreateKey(String alias, {int lengthBytes = 32}) async {
-    final existing = await _keystoreManager.getKey(alias);
+  Future<Uint8List> getOrCreateKey({
+    required String alias,
+    required KeystoreManager keystore,
+    int lengthBytes = 32,
+  }) async {
+    final existing = await keystore.getKey(alias);
     if (existing != null && existing.isNotEmpty) {
       return _encoder.decodeBase64(existing);
     }
     final generated =
         _secretKeyProvider.generateSecretKey(lengthBytes: lengthBytes);
-    await _keystoreManager.saveKey(alias, _encoder.encodeBase64(generated));
+    await keystore.saveKey(alias, _encoder.encodeBase64(generated));
     return generated;
   }
 

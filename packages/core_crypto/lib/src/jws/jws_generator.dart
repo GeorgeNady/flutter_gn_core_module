@@ -1,11 +1,28 @@
 import 'dart:convert';
 
-import 'package:core_utilities/core_utilities.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
 import '../encoder/encoder.dart';
-import '../encryption_provider/encryption_provider.dart';
+import '../providers/symmetric_and_hashing.dart';
+
+/// Standard JWT configuration parameters.
+class JwtConfig extends Equatable {
+  const JwtConfig({
+    required this.issuer,
+    this.audience,
+    this.expiration = const Duration(minutes: 15),
+    this.algorithm = 'HS256',
+  });
+
+  final String issuer;
+  final String? audience;
+  final Duration expiration;
+  final String algorithm;
+
+  @override
+  List<Object?> get props => [issuer, audience, expiration, algorithm];
+}
 
 /// Standard JWT/JWS header fields.
 class JwtHeader extends Equatable {
@@ -95,33 +112,5 @@ class JwsGeneratorImpl implements JwsGenerator {
       diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
     }
     return diff == 0;
-  }
-}
-
-/// Generates AES-GCM encrypted UTC timestamps for anti-replay request headers.
-abstract interface class EncryptedTimestampGenerator {
-  Future<String> generate({required List<int> secretKey});
-}
-
-@LazySingleton(as: EncryptedTimestampGenerator)
-class EncryptedTimestampGeneratorImpl implements EncryptedTimestampGenerator {
-  const EncryptedTimestampGeneratorImpl(
-    this._timeUtilsProvider,
-    this._aesGcm,
-    this._encoder,
-  );
-
-  final TimeUtilsProvider _timeUtilsProvider;
-  final AesGcmEncryptionProvider _aesGcm;
-  final Encoder _encoder;
-
-  @override
-  Future<String> generate({required List<int> secretKey}) async {
-    final timestamp = _timeUtilsProvider.currentEpochMillis().toString();
-    final encrypted = await _aesGcm.encrypt(
-      plainText: utf8.encode(timestamp),
-      secretKey: secretKey,
-    );
-    return _encoder.encodeBase64(encrypted.toCombinedBytes());
   }
 }

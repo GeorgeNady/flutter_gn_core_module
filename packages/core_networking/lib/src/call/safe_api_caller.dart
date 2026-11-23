@@ -1,10 +1,9 @@
-import 'package:core_utilities/core_utilities.dart';
 import 'package:injectable/injectable.dart';
 
+import '../models/network_models.dart';
 import '../parsers/response_parser.dart';
 
-/// Executes Dio or Retrofit API calls and converts responses/exceptions into
-/// [RestResult] or [RestErrorResult] via the injected [ResponseParser].
+/// Executes Dio or Retrofit calls and maps results/exceptions into [RestResult] or [RestErrorResult].
 abstract interface class SafeApiCaller {
   Future<RestResult<T>> call<T>(Future<T> Function() request);
 

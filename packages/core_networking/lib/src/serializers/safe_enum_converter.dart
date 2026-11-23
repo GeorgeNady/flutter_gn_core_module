@@ -1,7 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 /// Fault-tolerant [JsonConverter] for enums that falls back to [unknownValue]
-/// when the backend introduces a new enum constant.
+/// when a backend adds new enum values.
 class SafeEnumConverter<T extends Enum> implements JsonConverter<T, String?> {
   const SafeEnumConverter({
     required this.values,

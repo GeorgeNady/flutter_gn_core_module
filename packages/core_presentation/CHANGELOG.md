@@ -1,12 +1,12 @@
 # Changelog
 
-All notable changes to `core_presentation` will be documented in this file.
+## [0.2.0] - 2026-11-23
+### Changed
+- Moved all `CoreUseCase` classes and `CoreResult` into the new `core_domain` module.
+- Absorbed `ScreenNameProvider` + `RouteScreenNameObserver` and `UiMode`.
+- Added Flutter-idiomatic `SessionTimeoutScope` widget hooking `AppLifecycleListener` and pointer events into `ActiveSessionManager`.
+- Removed empty unimplemented platform contract shells (`CoreNavigator`, `ResultNavigator`, `PermissionManager`, `FileManager`, `ShareSheetManager`).
 
 ## [0.1.0] - 2026-11-22
-
 ### Added
-- `BaseBloc`, `BaseEvent`, `BaseSideEffect`, `BaseState`, `StatelessBlocWidget`, `StatefulBlocWidget`, `BlocSideEffectListener`.
-- `CoreResult`, `CoreFailure` hierarchy, `ErrorMapper`, `ResultErrorMapper`.
-- `CoreUseCase`, `CoreFlowUseCase`, `CoreResultUseCase`, `CoreResultErrorUseCase`, `CoreOfflineFirstFlowUseCase`.
-- `GeneralUIEvent`, `ActiveSessionManager`, `DeepLinkManager`, `CoreNavigator`, `ResultNavigator`, `PermissionManager`, `FileManager`, `ShareSheetManager`.
-- `CorePresentationPackageModule` injectable microPackage.
+- Initial release.

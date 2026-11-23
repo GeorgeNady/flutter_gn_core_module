@@ -1,30 +1,24 @@
 name: core_crypto
-description: Domain-agnostic cryptographic primitives (AES-GCM/CBC, RSA-OAEP, SHA-256/512, HMAC, ECDH, JWS, KeystoreManager, EncryptedTimestampGenerator).
-version: 0.1.0
+description: "Pure Dart cryptographic engine: AES-GCM/CBC, non-blocking RSA-OAEP, SHA-256/512, HMAC signing, X25519 key agreement, JWS HS256, and Base64/Hex encoding."
+version: 0.2.0
 publish_to: none
 
 resolution: workspace
 
 environment:
   sdk: ^3.11.0
-  flutter: ">=3.24.0"
 
 dependencies:
-  flutter:
-    sdk: flutter
   core_utilities:
     path: ../core_utilities
   cryptography: ^2.7.0
   equatable: ^2.0.7
-  flutter_secure_storage: ^9.2.4
   get_it: ^8.0.3
   injectable: ^2.5.0
   pointycastle: ^3.9.1
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
   build_runner: ^2.4.15
-  flutter_lints: ^6.0.0
   injectable_generator: ^2.7.0
-  mocktail: ^1.0.4
+  lints: ^6.0.0
+  test: ^1.25.0

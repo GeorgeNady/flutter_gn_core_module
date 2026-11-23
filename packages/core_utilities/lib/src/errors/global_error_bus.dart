@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
-/// Event broadcasted across the app when a cross-cutting global error occurs
-/// (e.g., session expired, forced upgrade, maintenance mode, clock skew).
+/// Event broadcasted across the app for cross-cutting global errors
+/// (e.g., session expired, forced upgrade, maintenance mode).
 class GlobalErrorEvent extends Equatable {
   const GlobalErrorEvent({
     required this.code,
@@ -20,17 +20,16 @@ class GlobalErrorEvent extends Equatable {
   List<Object?> get props => [code, message, metadata];
 }
 
-/// Sender half of the global error event bus (ISP: producers only depend on this).
+/// Sender half of the global error bus (Interface Segregation Principle).
 abstract interface class GlobalErrorSender {
   void emitError(GlobalErrorEvent event);
 }
 
-/// Receiver half of the global error event bus (ISP: UI listeners only depend on this).
+/// Receiver half of the global error bus (Interface Segregation Principle).
 abstract interface class GlobalErrorReceiver {
   Stream<GlobalErrorEvent> get errors;
 }
 
-/// Broadcast stream implementation shared by [GlobalErrorSender] and [GlobalErrorReceiver].
 @lazySingleton
 class GlobalErrorBus implements GlobalErrorSender, GlobalErrorReceiver {
   GlobalErrorBus();

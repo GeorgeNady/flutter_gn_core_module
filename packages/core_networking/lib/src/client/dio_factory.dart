@@ -1,25 +1,27 @@
-import 'package:core_configurations/core_configurations.dart';
-import 'package:core_screen_name_provider/core_screen_name_provider.dart';
 import 'package:core_utilities/core_utilities.dart';
 import 'package:dio/dio.dart';
 
 import '../auth/token_contracts.dart';
 import '../caching/network_caching_manager.dart';
+import '../config/network_config.dart';
+import '../connectivity/connectivity_monitor.dart';
 import '../interceptors/network_interceptors.dart';
+import 'dio_ssl_adapter.dart';
 
-/// Factory that assembles a properly ordered [Dio] client from domain-agnostic configs & plugins.
+/// Factory assembling a properly ordered [Dio] client with optional SSL pinning and plugins.
 class DioFactory {
   const DioFactory();
 
   Dio create({
     required NetworkConfig config,
+    SslConfiguration? sslConfiguration,
     ConnectivityMonitor? connectivityMonitor,
     LocaleManager? localeManager,
-    ScreenNameProvider? screenNameProvider,
     HeadersProvider? headersProvider,
     TokenProvider? tokenProvider,
     TokenRefresher? tokenRefresher,
     Future<void> Function()? onRefreshFailed,
+    GlobalErrorSender? globalErrorSender,
     NetworkCachingManager? cachingManager,
     bool stripEmptyJsonByDefault = false,
     List<Interceptor> extraInterceptors = const <Interceptor>[],
@@ -36,6 +38,10 @@ class DioFactory {
       ),
     );
 
+    if (sslConfiguration != null) {
+      configureDioSsl(dio, sslConfiguration);
+    }
+
     if (connectivityMonitor != null) {
       dio.interceptors.add(ConnectivityInterceptor(connectivityMonitor));
     }
@@ -43,7 +49,6 @@ class DioFactory {
     dio.interceptors.add(
       HeadersInterceptor(
         localeManager: localeManager,
-        screenNameProvider: screenNameProvider,
         headersProvider: headersProvider,
       ),
     );
@@ -67,6 +72,7 @@ class DioFactory {
           dio: dio,
           tokenRefresher: tokenRefresher,
           onRefreshFailed: onRefreshFailed,
+          globalErrorSender: globalErrorSender,
         ),
       );
     }

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:core_crypto/core_crypto.dart';
 import 'package:core_utilities/core_utilities.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 
 class _InMemoryKeystore implements KeystoreManager {
   final Map<String, String> _keys = <String, String>{};
@@ -38,12 +38,14 @@ void main() {
     aesCbc,
     hashing,
     secretKeyProvider,
-    keystore,
     encoder,
   );
 
   test('AES-GCM and AES-CBC round-trip encryption/decryption', () async {
-    final key = await cryptoManager.getOrCreateKey('session_key');
+    final key = await cryptoManager.getOrCreateKey(
+      alias: 'session_key',
+      keystore: keystore,
+    );
     expect(key.length, 32);
 
     final gcmPayload = await cryptoManager.encryptText(
@@ -75,9 +77,30 @@ void main() {
     );
   });
 
-  test('RSA-OAEP-SHA256 round-trip encryption/decryption', () {
+  test('HMAC-SHA256 SignatureProvider signs and verifies deterministically',
+      () async {
+    final signer = HmacSha256SignatureProvider(hashing, encoder);
+    final sig1 = await signer.sign(payload: 'hello', secret: 'secret');
+    final sig2 = await signer.sign(payload: 'hello', secret: 'secret');
+    expect(sig1, sig2);
+    expect(
+      await signer.verify(payload: 'hello', secret: 'secret', signature: sig1),
+      isTrue,
+    );
+    expect(
+      await signer.verify(
+        payload: 'tampered',
+        secret: 'secret',
+        signature: sig1,
+      ),
+      isFalse,
+    );
+  });
+
+  test('Non-blocking RSA-OAEP-SHA256 round-trip encryption/decryption',
+      () async {
     const keyPairProvider = KeyPairProviderImpl();
-    final pair = keyPairProvider.generateRsaKeyPair(bitLength: 1024);
+    final pair = await keyPairProvider.generateRsaKeyPair(bitLength: 1024);
     final clear = Uint8List.fromList(utf8.encode('rsa-secret'));
     final encrypted = keyPairProvider.encryptRsaOaep(
       plainText: clear,
@@ -117,10 +140,7 @@ void main() {
     expect(token.split('.').length, 3);
     expect(await jws.verifyHs256(token: token, secretKey: secret), isTrue);
     expect(
-      await jws.verifyHs256(
-        token: token,
-        secretKey: utf8.encode('wrong-key'),
-      ),
+      await jws.verifyHs256(token: token, secretKey: utf8.encode('wrong-key')),
       isFalse,
     );
   });

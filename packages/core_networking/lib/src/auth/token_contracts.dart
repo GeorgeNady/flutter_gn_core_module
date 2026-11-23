@@ -16,12 +16,11 @@ abstract interface class TokenProvider {
 
 /// Contract for refreshing an expired access token on 401 Unauthorized responses.
 abstract interface class TokenRefresher {
-  /// Attempts to obtain a fresh access token. Returns the new access token
-  /// if refresh succeeded, or `null` if the session can no longer be refreshed.
   Future<String?> refreshToken();
 }
 
-/// Pluggable contract allowing consuming apps to attach custom headers per request.
+/// Pluggable contract allowing consuming apps to attach custom headers per request
+/// (e.g., `Screen-Name`, device metadata, correlation IDs, HMAC signatures).
 abstract interface class HeadersProvider {
   Future<Map<String, String>> buildHeaders(RequestOptions options);
 }

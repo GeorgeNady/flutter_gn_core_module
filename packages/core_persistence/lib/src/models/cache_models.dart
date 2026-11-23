@@ -1,9 +1,6 @@
 import 'package:equatable/equatable.dart';
 
 /// Extensible, domain-agnostic cache key.
-///
-/// Consuming apps declare keys as `const CacheKey('user_profile')` or
-/// `const CacheKey('auth_token', encrypted: true)` without modifying core.
 class CacheKey extends Equatable {
   const CacheKey(
     this.name, {
