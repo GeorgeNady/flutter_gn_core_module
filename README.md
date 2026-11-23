@@ -2,7 +2,7 @@
 
 A domain-agnostic, Flutter-idiomatic multi-module foundation managed as a **Dart 3.11+ Pub Workspace + Melos 7.x** monorepo with **`get_it` + `injectable` microPackages**.
 
-Every module owns **one single responsibility**, and the 4 core layers (`core_utilities`, `core_crypto`, `core_networking`, `core_domain`) are **100% Pure Dart** (zero Flutter SDK dependency, sub-second `dart test`, usable across Mobile, Web, Desktop, and CLI/Server).
+Every module owns **one single responsibility**, follows **one public type per file** (enforced in [AGENTS.md](AGENTS.md)), and the 4 core layers (`core_utilities`, `core_crypto`, `core_networking`, `core_domain`) are **100% Pure Dart** (zero Flutter SDK dependency, sub-second `dart test`, usable across Mobile, Web, Desktop, and CLI/Server).
 
 ---
 

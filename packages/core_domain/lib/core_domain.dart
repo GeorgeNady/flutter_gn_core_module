@@ -1,7 +1,20 @@
 library;
 
-export 'src/mappers/mappers.dart';
-export 'src/models/domain_models.dart';
+export 'src/mappers/base_mapper.dart';
+export 'src/mappers/base_mapper_list_x.dart';
+export 'src/mappers/domain_mapper.dart';
+export 'src/models/page_request.dart';
+export 'src/models/paginated_result.dart';
+export 'src/models/paging_state.dart';
+export 'src/models/sync_state.dart';
 export 'src/repository/base_repository.dart';
 export 'src/result/core_result.dart';
-export 'src/use_cases/core_use_cases.dart';
+export 'src/result/error_mapper.dart';
+export 'src/result/result_error_mapper.dart';
+export 'src/use_cases/core_failure_dispatch_mixin.dart';
+export 'src/use_cases/core_flow_use_case.dart';
+export 'src/use_cases/core_offline_first_flow_use_case.dart';
+export 'src/use_cases/core_result_error_use_case.dart';
+export 'src/use_cases/core_result_use_case.dart';
+export 'src/use_cases/core_use_case.dart';
+export 'src/use_cases/no_params.dart';

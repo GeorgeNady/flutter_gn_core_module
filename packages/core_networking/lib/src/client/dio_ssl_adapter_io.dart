@@ -4,7 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 
-import '../config/network_config.dart';
+import '../config/ssl_configuration.dart';
 
 /// Configures [Dio.httpClientAdapter] with [SslConfiguration] on IO platforms
 /// (Android, iOS, macOS, Windows, Linux).

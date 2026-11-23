@@ -4,14 +4,14 @@ Single-responsibility Flutter presentation package: BLoC architecture, screen tr
 
 ## Key Components
 
-| Component | Responsibility |
-| --- | --- |
-| `BaseBloc<E, SE, S>` | BLoC base with reactive state + one-shot `sideEffects` broadcast stream |
-| `StatelessBlocWidget`, `StatefulBlocWidget`, `BlocSideEffectListener` | Ergonomic Flutter widget bindings |
-| `ScreenNameProvider` & `RouteScreenNameObserver` | Active route tracking for analytics, crash logs, and headers |
-| `ActiveSessionManager` & `SessionTimeoutScope` | Automatic Flutter `AppLifecycleListener` + pointer-activity session timeouts |
-| `DeepLinkManager`, `DeepLinkMatcher`, `DeepLinkRoute` | Router-agnostic deep link resolution & deferred post-login buffer |
-| `GeneralUIEvent`, `GeneralUIEventHandler`, `UiMode` | Cross-cutting UI event contracts & theme mode enum |
+| Component | Path | Responsibility |
+| --- | --- | --- |
+| `BaseBloc<E, SE, S>`, `BaseEvent`, `BaseSideEffect`, `BaseState` | `src/state_management/bloc/` | BLoC base with reactive state + one-shot `sideEffects` broadcast stream |
+| `StatelessBlocWidget`, `StatefulBlocWidget`, `StatefulBlocWidgetState`, `BlocSideEffectListener` | `src/state_management/bloc_widgets/` | Ergonomic Flutter widget bindings |
+| `ScreenNameProvider` & `RouteScreenNameObserver` | `src/navigation/` | Active route tracking for analytics, crash logs, and headers |
+| `ActiveSessionManager` & `SessionTimeoutScope` | `src/session/` | Automatic Flutter `AppLifecycleListener` + pointer-activity session timeouts |
+| `DeepLinkManager`, `DeepLinkMatcher`, `DeepLinkRoute` | `src/navigation/` | Router-agnostic deep link resolution & deferred post-login buffer |
+| `GeneralUIEvent`, `GeneralUIEventHandler`, `UiMode` | `src/events/` | Cross-cutting UI event contracts & theme mode enum |
 
 ## DI Registration
 

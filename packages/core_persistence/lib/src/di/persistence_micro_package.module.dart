@@ -9,6 +9,12 @@ import 'dart:async' as _i687;
 
 import 'package:core_persistence/src/caching_manager/caching_manager.dart'
     as _i560;
+import 'package:core_persistence/src/caching_manager/in_memory_caching_manager_impl.dart'
+    as _i100;
+import 'package:core_persistence/src/caching_manager/secure_caching_manager_impl.dart'
+    as _i944;
+import 'package:core_persistence/src/caching_manager/standard_caching_manager_impl.dart'
+    as _i391;
 import 'package:core_persistence/src/di/persistence_micro_package.dart'
     as _i940;
 import 'package:core_utilities/core_utilities.dart' as _i873;
@@ -24,18 +30,18 @@ class CorePersistencePackageModule extends _i526.MicroPackageModule {
     gh.lazySingleton<_i558.FlutterSecureStorage>(
         () => corePersistenceModule.secureStorage);
     gh.lazySingleton<_i560.CachingManager>(
-      () => _i560.InMemoryCachingManagerImpl(gh<_i873.TimeUtilsProvider>()),
+      () => _i100.InMemoryCachingManagerImpl(gh<_i873.TimeUtilsProvider>()),
       instanceName: 'in_memory_caching_manager',
     );
     gh.lazySingleton<_i560.CachingManager>(
-      () => _i560.StandardCachingManagerImpl(
+      () => _i391.StandardCachingManagerImpl(
         gh<_i873.TimeUtilsProvider>(),
         preferences: gh<_i460.SharedPreferences>(),
       ),
       instanceName: 'standard_caching_manager',
     );
     gh.lazySingleton<_i560.CachingManager>(
-      () => _i560.SecureCachingManagerImpl(
+      () => _i944.SecureCachingManagerImpl(
         gh<_i558.FlutterSecureStorage>(),
         gh<_i873.TimeUtilsProvider>(),
       ),

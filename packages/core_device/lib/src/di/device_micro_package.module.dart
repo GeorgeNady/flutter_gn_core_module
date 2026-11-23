@@ -11,6 +11,8 @@ import 'package:connectivity_plus/connectivity_plus.dart' as _i895;
 import 'package:core_device/src/connectivity/connectivity_monitor_impl.dart'
     as _i536;
 import 'package:core_device/src/device_info/device_info_provider.dart' as _i234;
+import 'package:core_device/src/device_info/device_info_provider_impl.dart'
+    as _i839;
 import 'package:core_device/src/di/device_micro_package.dart' as _i555;
 import 'package:core_networking/core_networking.dart' as _i849;
 import 'package:device_info_plus/device_info_plus.dart' as _i833;
@@ -27,7 +29,7 @@ class CoreDevicePackageModule extends _i526.MicroPackageModule {
     gh.lazySingleton<_i849.ConnectivityMonitor>(
         () => _i536.ConnectivityMonitorImpl(gh<_i895.Connectivity>()));
     gh.lazySingleton<_i234.DeviceInfoProvider>(
-        () => _i234.DeviceInfoProviderImpl(gh<_i833.DeviceInfoPlugin>()));
+        () => _i839.DeviceInfoProviderImpl(gh<_i833.DeviceInfoPlugin>()));
   }
 }
 

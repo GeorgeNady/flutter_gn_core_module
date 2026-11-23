@@ -1,0 +1,28 @@
+import 'package:equatable/equatable.dart';
+
+/// Envelope stored inside `CachingManager` supporting optional TTL expiration.
+class CacheEntry extends Equatable {
+  const CacheEntry({
+    required this.value,
+    this.expiresAtEpochMillis,
+  });
+
+  final String value;
+  final int? expiresAtEpochMillis;
+
+  bool isExpired(int nowEpochMillis) =>
+      expiresAtEpochMillis != null && nowEpochMillis >= expiresAtEpochMillis!;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'v': value,
+        if (expiresAtEpochMillis != null) 'exp': expiresAtEpochMillis,
+      };
+
+  factory CacheEntry.fromJson(Map<String, dynamic> json) => CacheEntry(
+        value: json['v']?.toString() ?? '',
+        expiresAtEpochMillis: json['exp'] is int ? json['exp'] as int : null,
+      );
+
+  @override
+  List<Object?> get props => [value, expiresAtEpochMillis];
+}

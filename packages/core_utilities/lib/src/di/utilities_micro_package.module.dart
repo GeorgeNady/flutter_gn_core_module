@@ -8,10 +8,26 @@
 import 'dart:async' as _i687;
 
 import 'package:core_utilities/src/config/configuration_manager.dart' as _i952;
+import 'package:core_utilities/src/config/configuration_manager_impl.dart'
+    as _i276;
 import 'package:core_utilities/src/di/utilities_micro_package.dart' as _i35;
 import 'package:core_utilities/src/errors/global_error_bus.dart' as _i190;
+import 'package:core_utilities/src/errors/global_error_receiver.dart' as _i39;
+import 'package:core_utilities/src/errors/global_error_sender.dart' as _i67;
 import 'package:core_utilities/src/localization/locale_manager.dart' as _i837;
-import 'package:core_utilities/src/providers/core_providers.dart' as _i586;
+import 'package:core_utilities/src/localization/locale_manager_impl.dart'
+    as _i402;
+import 'package:core_utilities/src/providers/number_formatting_provider.dart'
+    as _i494;
+import 'package:core_utilities/src/providers/number_formatting_provider_impl.dart'
+    as _i1021;
+import 'package:core_utilities/src/providers/randomization_provider.dart'
+    as _i333;
+import 'package:core_utilities/src/providers/randomization_provider_impl.dart'
+    as _i538;
+import 'package:core_utilities/src/providers/time_utils_provider.dart' as _i134;
+import 'package:core_utilities/src/providers/time_utils_provider_impl.dart'
+    as _i614;
 import 'package:injectable/injectable.dart' as _i526;
 
 class CoreUtilitiesPackageModule extends _i526.MicroPackageModule {
@@ -23,21 +39,21 @@ class CoreUtilitiesPackageModule extends _i526.MicroPackageModule {
       () => _i190.GlobalErrorBus(),
       dispose: (i) => i.dispose(),
     );
-    gh.lazySingleton<_i586.TimeUtilsProvider>(
-        () => const _i586.TimeUtilsProviderImpl());
-    gh.lazySingleton<_i586.RandomizationProvider>(
-        () => _i586.RandomizationProviderImpl());
-    gh.lazySingleton<_i952.ConfigurationManager>(
-        () => _i952.ConfigurationManagerImpl());
+    gh.lazySingleton<_i494.NumberFormattingProvider>(
+        () => const _i1021.NumberFormattingProviderImpl());
     gh.lazySingleton<_i837.LocaleManager>(
-      () => _i837.LocaleManagerImpl(),
+      () => _i402.LocaleManagerImpl(),
       dispose: (i) => i.dispose(),
     );
-    gh.lazySingleton<_i586.NumberFormattingProvider>(
-        () => const _i586.NumberFormattingProviderImpl());
-    gh.lazySingleton<_i190.GlobalErrorSender>(() =>
+    gh.lazySingleton<_i134.TimeUtilsProvider>(
+        () => const _i614.TimeUtilsProviderImpl());
+    gh.lazySingleton<_i333.RandomizationProvider>(
+        () => _i538.RandomizationProviderImpl());
+    gh.lazySingleton<_i952.ConfigurationManager>(
+        () => _i276.ConfigurationManagerImpl());
+    gh.lazySingleton<_i67.GlobalErrorSender>(() =>
         coreUtilitiesModule.globalErrorSender(gh<_i190.GlobalErrorBus>()));
-    gh.lazySingleton<_i190.GlobalErrorReceiver>(() =>
+    gh.lazySingleton<_i39.GlobalErrorReceiver>(() =>
         coreUtilitiesModule.globalErrorReceiver(gh<_i190.GlobalErrorBus>()));
   }
 }
