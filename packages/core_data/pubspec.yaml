@@ -1,0 +1,26 @@
+name: core_data
+description: Pure-Dart data layer providing BaseRepository and pluggable NetworkError-to-CoreFailure mapping between core_networking and core_domain.
+version: 0.1.0
+publish_to: none
+
+resolution: workspace
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  core_domain:
+    path: ../core_domain
+  core_networking:
+    path: ../core_networking
+  core_utilities:
+    path: ../core_utilities
+  get_it: ^9.2.1
+  injectable: ^2.5.0
+  meta: ^1.16.0
+
+dev_dependencies:
+  build_runner: ^2.4.15
+  injectable_generator: ^2.7.0
+  lints: ^6.0.0
+  test: ^1.25.0

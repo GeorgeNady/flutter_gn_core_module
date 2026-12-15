@@ -1,7 +1,8 @@
-/// Normalized biometric authentication error categories across Android & iOS.
+/// Normalized biometric authentication error categories across platforms.
 enum AuthenticationErrorType {
   userCancelled,
-  tooManyAttempts,
+  temporarilyLockedOut,
+  permanentlyLockedOut,
   biometricDisabled,
   hardwareNotAvailable,
   noBiometricsEnrolled,

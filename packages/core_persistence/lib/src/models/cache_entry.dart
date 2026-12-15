@@ -7,6 +7,10 @@ class CacheEntry extends Equatable {
     this.expiresAtEpochMillis,
   });
 
+  /// Sentinel marker preventing collisions with user-supplied JSON maps
+  /// that happen to contain a `"v"` key.
+  static const String envelopeMarkerKey = '__core_cache_v1__';
+
   final String value;
   final int? expiresAtEpochMillis;
 
@@ -14,14 +18,21 @@ class CacheEntry extends Equatable {
       expiresAtEpochMillis != null && nowEpochMillis >= expiresAtEpochMillis!;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
+        envelopeMarkerKey: true,
         'v': value,
         if (expiresAtEpochMillis != null) 'exp': expiresAtEpochMillis,
       };
 
-  factory CacheEntry.fromJson(Map<String, dynamic> json) => CacheEntry(
-        value: json['v']?.toString() ?? '',
-        expiresAtEpochMillis: json['exp'] is int ? json['exp'] as int : null,
-      );
+  static CacheEntry? tryFromJson(Map<String, dynamic> json) {
+    if (json[envelopeMarkerKey] != true) return null;
+    final rawValue = json['v'];
+    if (rawValue is! String) return null;
+    final rawExp = json['exp'];
+    return CacheEntry(
+      value: rawValue,
+      expiresAtEpochMillis: rawExp is int ? rawExp : null,
+    );
+  }
 
   @override
   List<Object?> get props => [value, expiresAtEpochMillis];

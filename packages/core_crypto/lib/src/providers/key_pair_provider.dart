@@ -1,20 +1,20 @@
 import 'dart:typed_data';
 
-import 'package:pointycastle/export.dart' as pc;
-
 import '../models/rsa_key_pair.dart';
+import '../models/rsa_private_key_data.dart';
+import '../models/rsa_public_key_data.dart';
 
-/// Generates RSA key pairs off the UI thread and performs RSA-OAEP-SHA256 operations.
+/// Library-agnostic RSA key generation and async single-block RSA-OAEP-SHA256 contract.
 abstract interface class KeyPairProvider {
   Future<RsaKeyPair> generateRsaKeyPair({int bitLength = 2048});
 
-  Uint8List encryptRsaOaep({
+  Future<Uint8List> encryptRsaOaep({
     required Uint8List plainText,
-    required pc.RSAPublicKey publicKey,
+    required RsaPublicKeyData publicKey,
   });
 
-  Uint8List decryptRsaOaep({
+  Future<Uint8List> decryptRsaOaep({
     required Uint8List cipherText,
-    required pc.RSAPrivateKey privateKey,
+    required RsaPrivateKeyData privateKey,
   });
 }

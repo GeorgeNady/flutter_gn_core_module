@@ -1,17 +1,21 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:core_presentation/core_presentation.dart';
-import 'package:flutter/material.dart';
+import 'package:core_presentation/testing.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _CounterIncrement extends BaseEvent {
-  const _CounterIncrement();
+final class _TriggerEvent extends BaseEvent {
+  const _TriggerEvent();
 }
 
-final class _CounterMilestone extends BaseSideEffect {
-  const _CounterMilestone(this.value);
-  final int value;
+final class _ToastEffect extends BaseSideEffect with Equatable {
+  const _ToastEffect(this.message);
+  final String message;
 
   @override
-  List<Object?> get props => [value];
+  List<Object?> get props => [message];
 }
 
 final class _CounterState extends BaseState {
@@ -22,88 +26,83 @@ final class _CounterState extends BaseState {
   List<Object?> get props => [count];
 }
 
-class _CounterBloc
-    extends BaseBloc<_CounterIncrement, _CounterMilestone, _CounterState> {
+class _CounterBloc extends BaseBloc<_TriggerEvent, _ToastEffect, _CounterState> {
   _CounterBloc() : super(const _CounterState(0)) {
-    on<_CounterIncrement>((event, emit) {
-      final next = state.count + 1;
-      emit(_CounterState(next));
-      if (next == 2) emitSideEffect(_CounterMilestone(next));
+    on<_TriggerEvent>((event, emit) {
+      emit(_CounterState(state.count + 1));
+      emitSideEffect(_ToastEffect('count=${state.count}'));
     });
-  }
-}
-
-class _SimpleMatcher implements DeepLinkMatcher {
-  @override
-  DeepLinkRoute? match(Uri uri) {
-    if (uri.path == '/items') {
-      return DeepLinkRoute(path: '/items', queryParameters: uri.queryParameters);
-    }
-    return null;
   }
 }
 
 void main() {
-  group('BaseBloc', () {
-    test('emits states and one-shot side effects', () async {
+  group('UiState', () {
+    test('converts CoreResult and preserves previousData', () {
+      const initial = UiInitial<String>();
+      expect(initial.isInitial, isTrue);
+      expect(initial.dataOrNull, isNull);
+
+      const loading = UiLoading<String>(previousData: 'old');
+      expect(loading.isLoading, isTrue);
+      expect(loading.dataOrNull, 'old');
+
+      final success = UiState.fromResult(const CoreSuccess<String>('new'));
+      expect(success, const UiSuccess<String>('new'));
+      expect(success.dataOrNull, 'new');
+
+      final failure = UiState.fromResult<String>(
+        const CoreError<String>(NoInternetFailure()),
+        previousData: 'new',
+      );
+      expect(failure.isFailure, isTrue);
+      expect(failure.failureOrNull, isA<NoInternetFailure>());
+      expect(failure.dataOrNull, 'new');
+    });
+  });
+
+  group('BlocSideEffectListener & BlocSideEffectCollector', () {
+    test('collector records emitted side effects', () async {
       final bloc = _CounterBloc();
-      final effects = <_CounterMilestone>[];
-      final sub = bloc.sideEffects.listen(effects.add);
+      final collector = BlocSideEffectCollector<_ToastEffect>(bloc);
 
-      bloc
-        ..add(const _CounterIncrement())
-        ..add(const _CounterIncrement());
+      bloc.add(const _TriggerEvent());
+      await Future<void>.delayed(Duration.zero);
 
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(bloc.state.count, 2);
-      expect(effects, [const _CounterMilestone(2)]);
-
-      await sub.cancel();
+      expect(collector.effects, [const _ToastEffect('count=1')]);
+      await collector.dispose();
       await bloc.close();
     });
-  });
 
-  group('ScreenNameProvider & RouteScreenNameObserver', () {
-    test('tracks route pushes and pops cleanly', () {
-      final provider = ScreenNameProviderImpl();
-      final observer = RouteScreenNameObserver(provider);
+    testWidgets('listener re-subscribes when explicit bloc instance changes',
+        (tester) async {
+      final blocA = _CounterBloc();
+      final blocB = _CounterBloc();
+      addTearDown(blocA.close);
+      addTearDown(blocB.close);
+      final received = <String>[];
 
-      final homeRoute = MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/home'),
-        builder: (_) => const SizedBox.shrink(),
-      );
-      final detailsRoute = MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/details'),
-        builder: (_) => const SizedBox.shrink(),
-      );
+      Widget buildApp(_CounterBloc activeBloc) => Directionality(
+            textDirection: TextDirection.ltr,
+            child: BlocProvider<_CounterBloc>.value(
+              value: activeBloc,
+              child: BlocSideEffectListener<_CounterBloc, _ToastEffect>(
+                bloc: activeBloc,
+                onSideEffect: (_, effect) => received.add(effect.message),
+                child: const SizedBox.shrink(),
+              ),
+            ),
+          );
 
-      observer.didPush(homeRoute, null);
-      expect(provider.getCurrentScreenName(), '/home');
+      await tester.pumpWidget(buildApp(blocA));
+      blocA.add(const _TriggerEvent());
+      await tester.pump();
+      expect(received, ['count=1']);
 
-      observer.didPush(detailsRoute, homeRoute);
-      expect(provider.getCurrentScreenName(), '/details');
-
-      observer.didPop(detailsRoute, homeRoute);
-      expect(provider.getCurrentScreenName(), '/home');
-    });
-  });
-
-  group('DeepLinkManagerImpl', () {
-    test('resolves registered matchers and buffers pending routes', () {
-      final manager = DeepLinkManagerImpl()..registerMatcher(_SimpleMatcher());
-      final route = manager.resolve(Uri.parse('https://app.test/items?id=7'));
-
-      expect(
-        route,
-        const DeepLinkRoute(
-          path: '/items',
-          queryParameters: <String, String>{'id': '7'},
-        ),
-      );
-
-      manager.storePendingLink(route!);
-      expect(manager.consumePendingLink(), route);
-      expect(manager.consumePendingLink(), isNull);
+      await tester.pumpWidget(buildApp(blocB));
+      blocA.add(const _TriggerEvent());
+      blocB.add(const _TriggerEvent());
+      await tester.pump();
+      expect(received, ['count=1', 'count=1']);
     });
   });
 }

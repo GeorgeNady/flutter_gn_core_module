@@ -1,6 +1,6 @@
+import 'package:core_utilities/core_utilities.dart';
 import 'package:dio/dio.dart';
 
-import '../connectivity/connectivity_monitor.dart';
 import '../models/network_exception.dart';
 
 /// Short-circuits requests immediately when the device has no connectivity.

@@ -5,8 +5,10 @@ import 'package:injectable/injectable.dart';
 
 import '../models/encrypted_payload.dart';
 import 'symmetric_encryption_provider.dart';
+import 'symmetric_encryption_qualifiers.dart';
 
-@lazySingleton
+@Named(SymmetricEncryptionQualifiers.aesCbcHmac)
+@LazySingleton(as: SymmetricEncryptionProvider)
 class AesCbcEncryptionProvider implements SymmetricEncryptionProvider {
   AesCbcEncryptionProvider()
       : _algorithm = crypto.AesCbc.with256bits(
@@ -22,6 +24,11 @@ class AesCbcEncryptionProvider implements SymmetricEncryptionProvider {
     List<int>? iv,
     List<int> aad = const <int>[],
   }) async {
+    if (aad.isNotEmpty) {
+      throw UnsupportedError(
+        'AES-CBC-HMAC does not support AAD; use AES-GCM instead.',
+      );
+    }
     final key = crypto.SecretKey(secretKey);
     final nonce = iv ?? _algorithm.newNonce();
     final box = await _algorithm.encrypt(
@@ -42,6 +49,11 @@ class AesCbcEncryptionProvider implements SymmetricEncryptionProvider {
     required List<int> secretKey,
     List<int> aad = const <int>[],
   }) async {
+    if (aad.isNotEmpty) {
+      throw UnsupportedError(
+        'AES-CBC-HMAC does not support AAD; use AES-GCM instead.',
+      );
+    }
     final key = crypto.SecretKey(secretKey);
     final box = crypto.SecretBox(
       payload.cipherText,

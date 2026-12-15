@@ -2,16 +2,16 @@ import 'dart:convert';
 
 import 'package:injectable/injectable.dart';
 
-import '../encoder/encoder.dart';
+import '../utils/constant_time_equals.dart';
+import '../utils/crypto_encoder.dart';
 import 'hashing_provider.dart';
 import 'signature_provider.dart';
 
 @LazySingleton(as: SignatureProvider)
 class HmacSha256SignatureProvider implements SignatureProvider {
-  const HmacSha256SignatureProvider(this._hashingProvider, this._encoder);
+  const HmacSha256SignatureProvider(this._hashingProvider);
 
   final HashingProvider _hashingProvider;
-  final Encoder _encoder;
 
   @override
   Future<String> sign({
@@ -22,7 +22,7 @@ class HmacSha256SignatureProvider implements SignatureProvider {
       data: utf8.encode(payload),
       secretKey: utf8.encode(secret),
     );
-    return _encoder.encodeBase64(mac);
+    return CryptoEncoder.encodeBase64(mac);
   }
 
   @override
@@ -32,15 +32,6 @@ class HmacSha256SignatureProvider implements SignatureProvider {
     required String signature,
   }) async {
     final expected = await sign(payload: payload, secret: secret);
-    return _constantTimeEquals(expected, signature);
-  }
-
-  bool _constantTimeEquals(String a, String b) {
-    if (a.length != b.length) return false;
-    var diff = 0;
-    for (var i = 0; i < a.length; i++) {
-      diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
-    }
-    return diff == 0;
+    return ConstantTimeEquals.strings(expected, signature);
   }
 }

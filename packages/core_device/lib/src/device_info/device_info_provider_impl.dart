@@ -5,81 +5,93 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'device_info.dart';
 import 'device_info_provider.dart';
+import 'device_platform.dart';
 
 @LazySingleton(as: DeviceInfoProvider)
 class DeviceInfoProviderImpl implements DeviceInfoProvider {
-  DeviceInfoProviderImpl(this._deviceInfoPlugin);
+  DeviceInfoProviderImpl(
+    this._deviceInfoPlugin, {
+    Future<PackageInfo> Function()? packageInfoLoader,
+  }) : _packageInfoLoader = packageInfoLoader ?? PackageInfo.fromPlatform;
+
+  @factoryMethod
+  factory DeviceInfoProviderImpl.di(DeviceInfoPlugin deviceInfoPlugin) =>
+      DeviceInfoProviderImpl(deviceInfoPlugin);
 
   final DeviceInfoPlugin _deviceInfoPlugin;
-  DeviceInfo? _cached;
+  final Future<PackageInfo> Function() _packageInfoLoader;
+
+  Future<DeviceInfo>? _inFlight;
 
   @override
-  Future<DeviceInfo> getDeviceInfo() async {
-    if (_cached != null) return _cached!;
+  Future<DeviceInfo> getDeviceInfo() {
+    final existing = _inFlight;
+    if (existing != null) return existing;
 
-    final packageInfo = await PackageInfo.fromPlatform();
-    var platform = defaultTargetPlatform.name;
+    final future = _loadDeviceInfo().catchError((Object error, StackTrace st) {
+      _inFlight = null;
+      Error.throwWithStackTrace(error, st);
+    });
+    _inFlight = future;
+    return future;
+  }
+
+  Future<DeviceInfo> _loadDeviceInfo() async {
+    final packageInfo = await _packageInfoLoader();
+    var platform = DevicePlatform.unknown;
     var model = 'unknown';
     var osVersion = 'unknown';
-    String? deviceId;
     var isPhysical = true;
 
     if (kIsWeb) {
       final web = await _deviceInfoPlugin.webBrowserInfo;
-      platform = 'web';
+      platform = DevicePlatform.web;
       model = web.browserName.name;
       osVersion = web.appVersion ?? 'unknown';
-      deviceId = web.userAgent;
     } else {
       switch (defaultTargetPlatform) {
         case TargetPlatform.android:
           final android = await _deviceInfoPlugin.androidInfo;
-          platform = 'android';
+          platform = DevicePlatform.android;
           model = '${android.manufacturer} ${android.model}'.trim();
           osVersion = android.version.release;
-          deviceId = android.id;
           isPhysical = android.isPhysicalDevice;
         case TargetPlatform.iOS:
           final ios = await _deviceInfoPlugin.iosInfo;
-          platform = 'ios';
+          platform = DevicePlatform.ios;
           model = ios.utsname.machine;
           osVersion = ios.systemVersion;
-          deviceId = ios.identifierForVendor;
           isPhysical = ios.isPhysicalDevice;
         case TargetPlatform.macOS:
           final mac = await _deviceInfoPlugin.macOsInfo;
-          platform = 'macos';
+          platform = DevicePlatform.macos;
           model = mac.model;
           osVersion = mac.osRelease;
-          deviceId = mac.systemGUID;
         case TargetPlatform.windows:
           final win = await _deviceInfoPlugin.windowsInfo;
-          platform = 'windows';
+          platform = DevicePlatform.windows;
           model = win.productName;
           osVersion =
               '${win.majorVersion}.${win.minorVersion}.${win.buildNumber}';
-          deviceId = win.deviceId;
         case TargetPlatform.linux:
           final linux = await _deviceInfoPlugin.linuxInfo;
-          platform = 'linux';
+          platform = DevicePlatform.linux;
           model = linux.prettyName;
           osVersion = linux.versionId ?? 'unknown';
-          deviceId = linux.machineId;
         case TargetPlatform.fuchsia:
-          platform = 'fuchsia';
+          platform = DevicePlatform.fuchsia;
       }
     }
 
-    _cached = DeviceInfo(
+    return DeviceInfo(
       platform: platform,
       model: model,
       osVersion: osVersion,
+      appName: packageInfo.appName,
       appVersion: packageInfo.version,
       buildNumber: packageInfo.buildNumber,
       packageName: packageInfo.packageName,
-      deviceId: deviceId,
       isPhysicalDevice: isPhysical,
     );
-    return _cached!;
   }
 }

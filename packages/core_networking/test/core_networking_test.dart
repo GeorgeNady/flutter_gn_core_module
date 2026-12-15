@@ -1,215 +1,221 @@
+import 'dart:typed_data';
+
 import 'package:core_networking/core_networking.dart';
 import 'package:core_utilities/core_utilities.dart';
+import 'package:core_utilities/testing.dart';
 import 'package:dio/dio.dart';
 import 'package:test/test.dart';
 
-class _FakeConnectivity implements ConnectivityMonitor {
-  _FakeConnectivity({required this.online});
-  bool online;
-
+class _TestHeadersProvider implements HeadersProvider {
   @override
-  Future<ConnectionStatus> getCurrentStatus() async =>
-      online ? ConnectionStatus.wifi : ConnectionStatus.none;
-
-  @override
-  Future<bool> get isConnected async => online;
-
-  @override
-  Stream<ConnectionStatus> get onStatusChanged => const Stream.empty();
+  Future<Map<String, String>> buildHeaders(RequestOptions options) async =>
+      const <String, String>{'X-Custom-App': 'demo'};
 }
 
-class _StubAdapter implements HttpClientAdapter {
-  _StubAdapter(this.handler);
-  final Future<ResponseBody> Function(RequestOptions options) handler;
+class _StubHttpClientAdapter implements HttpClientAdapter {
+  _StubHttpClientAdapter(this._onFetch);
+
+  final Future<ResponseBody> Function(RequestOptions options) _onFetch;
 
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
-    Stream<List<int>>? requestStream,
+    Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) =>
-      handler(options);
+      _onFetch(options);
 
   @override
   void close({bool force = false}) {}
 }
 
-class _CustomHeadersProvider implements HeadersProvider {
-  @override
-  Future<Map<String, String>> buildHeaders(RequestOptions options) async =>
-      <String, String>{ApiHeaderKey.screenName: 'ProfileScreen'};
-}
-
-class _FakeTokenRefresher implements TokenRefresher {
-  _FakeTokenRefresher({this.nextToken});
-  final String? nextToken;
-  int calls = 0;
-
-  @override
-  Future<String?> refreshToken() async {
-    calls++;
-    return nextToken;
-  }
-}
-
-class _ManualClock extends TimeUtilsProviderImpl {
-  _ManualClock(this.epochMs);
-  int epochMs;
-
-  @override
-  int currentEpochMillis() => epochMs;
-}
-
 void main() {
-  group('core_networking', () {
-    test('ConnectivityInterceptor short-circuits when offline', () async {
-      final dio = const DioFactory().create(
-        config: const NetworkConfig(baseUrl: 'https://api.example.test'),
-        connectivityMonitor: _FakeConnectivity(online: false),
-      );
-      const caller = SafeApiCallerImpl(
-        DefaultResponseParser(DefaultGeneralBusinessErrorParser()),
-      );
+  const errorParser = DefaultErrorResponseParser();
+  const responseParser = DefaultResponseParser(errorParser);
+  const caller = SafeApiCallerImpl(responseParser);
 
-      final result = await caller.call(() => dio.get<dynamic>('/ping'));
-      expect(result, isA<RestResultFailure<dynamic>>());
-      final failure = result as RestResultFailure<dynamic>;
-      expect(
-        failure.errorType,
-        const NetworkConnectionError(
-          NetworkConnectionErrorType.noInternetConnection,
+  group('DefaultResponseParser', () {
+    test('classifies 5xx as ServerNetworkError (not unknown)', () {
+      final result = responseParser.parseFailure<String>(
+        DioException(
+          requestOptions: RequestOptions(path: '/users'),
+          type: DioExceptionType.badResponse,
+          response: Response<dynamic>(
+            requestOptions: RequestOptions(path: '/users'),
+            statusCode: 500,
+            data: <String, dynamic>{'message': 'Internal explosion'},
+          ),
         ),
       );
+      expect(result.statusCode, 500);
+      expect(result.error, isA<ServerNetworkError>());
+      expect(result.error.message, 'Internal explosion');
     });
 
-    test('HeadersInterceptor injects Accept-Language and pluggable HeadersProvider',
-        () async {
-      final localeManager = LocaleManagerImpl()..setLanguage(Language.arabic);
+    test('classifies 4xx with errorCode as BusinessNetworkError', () {
+      final result = responseParser.parseFailure<String>(
+        DioException(
+          requestOptions: RequestOptions(path: '/orders'),
+          type: DioExceptionType.badResponse,
+          response: Response<dynamic>(
+            requestOptions: RequestOptions(path: '/orders'),
+            statusCode: 422,
+            data: <String, dynamic>{
+              'errorCode': 'OUT_OF_STOCK',
+              'message': 'Item is out of stock',
+              'errors': <String, dynamic>{
+                'quantity': ['Exceeds available stock'],
+              },
+            },
+          ),
+        ),
+      );
+      expect(result.error, isA<BusinessNetworkError>());
+      final business = result.error as BusinessNetworkError;
+      expect(business.code, 'OUT_OF_STOCK');
+      expect(business.fieldErrors['quantity'], 'Exceeds available stock');
+    });
+
+    test('classifies 404 without errorCode as ClientNetworkError', () {
+      final result = responseParser.parseFailure<String>(
+        DioException(
+          requestOptions: RequestOptions(path: '/missing'),
+          type: DioExceptionType.badResponse,
+          response: Response<dynamic>(
+            requestOptions: RequestOptions(path: '/missing'),
+            statusCode: 404,
+            data: <String, dynamic>{'message': 'Not found'},
+          ),
+        ),
+      );
+      expect(result.error, isA<ClientNetworkError>());
+      expect((result.error as ClientNetworkError).statusCode, 404);
+    });
+
+    test('classifies timeout, ssl, cancel, connection, and format errors', () {
+      final opts = RequestOptions(path: '/test');
+      expect(
+        responseParser
+            .parseFailure<void>(
+              DioException(
+                requestOptions: opts,
+                type: DioExceptionType.receiveTimeout,
+              ),
+            )
+            .error,
+        isA<TimeoutNetworkError>(),
+      );
+      expect(
+        responseParser
+            .parseFailure<void>(
+              DioException(
+                requestOptions: opts,
+                type: DioExceptionType.badCertificate,
+              ),
+            )
+            .error,
+        isA<SslNetworkError>(),
+      );
+      expect(
+        responseParser
+            .parseFailure<void>(
+              DioException(
+                requestOptions: opts,
+                type: DioExceptionType.cancel,
+              ),
+            )
+            .error,
+        isA<CancelledNetworkError>(),
+      );
+      expect(
+        responseParser
+            .parseFailure<void>(
+              DioException(
+                requestOptions: opts,
+                type: DioExceptionType.connectionError,
+              ),
+            )
+            .error,
+        isA<NoInternetNetworkError>(),
+      );
+      expect(
+        responseParser.parseFailure<void>(const FormatException('bad')).error,
+        isA<SerializationNetworkError>(),
+      );
+    });
+  });
+
+  group('SafeApiCaller', () {
+    test('callResponse preserves actual HTTP status code and headers', () async {
+      final result = await caller.callResponse<String>(
+        () async => Response<String>(
+          requestOptions: RequestOptions(path: '/items'),
+          statusCode: 201,
+          data: 'created',
+          headers: Headers.fromMap(const <String, List<String>>{
+            'x-request-id': <String>['req-1'],
+          }),
+        ),
+      );
+      expect(result, isA<RestResultSuccess<String>>());
+      final success = result as RestResultSuccess<String>;
+      expect(success.code, 201);
+      expect(success.value, 'created');
+      expect(success.headers['x-request-id'], ['req-1']);
+    });
+  });
+
+  group('DioFactory & Interceptors', () {
+    test('wires connectivity short-circuit, headers, cache, and retry', () async {
+      final connectivity = FakeConnectivityMonitor(
+        initialStatus: ConnectionStatus.none,
+      );
+      final dio = const DioFactory().create(
+        config: const NetworkConfig(
+          baseUrl: 'https://api.example.com',
+          enableLogging: true,
+        ),
+        connectivityMonitor: connectivity,
+        languageCodeProvider: () => 'ar',
+        headersProvider: _TestHeadersProvider(),
+        cacheOptions: CacheOptions(store: MemCacheStore()),
+        retryConfig: const RetryConfig(retries: 1, retryDelays: [Duration.zero]),
+      );
+
+      final offlineResult = await caller.callResponse<dynamic>(
+        () => dio.get<dynamic>('/ping'),
+      );
+      expect(offlineResult.errorOrNull, isA<NoInternetNetworkError>());
+
+      connectivity.setStatus(ConnectionStatus.wifi);
       Map<String, dynamic>? capturedHeaders;
-
-      final dio = const DioFactory().create(
-        config: const NetworkConfig(baseUrl: 'https://api.example.test'),
-        localeManager: localeManager,
-        headersProvider: _CustomHeadersProvider(),
-      );
-      dio.httpClientAdapter = _StubAdapter((options) async {
-        capturedHeaders = options.headers;
-        return ResponseBody.fromString('{"ok":true}', 200, headers: {
-          Headers.contentTypeHeader: [Headers.jsonContentType],
-        });
-      });
-
-      await dio.get<dynamic>('/profile');
-      expect(capturedHeaders?[ApiHeaderKey.screenName], 'ProfileScreen');
-      expect(capturedHeaders?[ApiHeaderKey.acceptLanguage], 'ar');
-      await localeManager.dispose();
-    });
-
-    test('RefreshInterceptor refreshes on 401 and retries request once',
-        () async {
-      final refresher = _FakeTokenRefresher(nextToken: 'fresh-token-1');
-      var attempts = 0;
-      final dio = const DioFactory().create(
-        config: const NetworkConfig(baseUrl: 'https://api.example.test'),
-        tokenRefresher: refresher,
-      );
-      dio.httpClientAdapter = _StubAdapter((options) async {
-        attempts++;
-        if (attempts == 1) {
-          return ResponseBody.fromString('{"message":"expired"}', 401, headers: {
-            Headers.contentTypeHeader: [Headers.jsonContentType],
-          });
-        }
-        expect(
-          options.headers[ApiHeaderKey.authorization],
-          'Bearer fresh-token-1',
+      dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
+        capturedHeaders = Map<String, dynamic>.of(options.headers);
+        return ResponseBody.fromString(
+          '{"ok":true}',
+          200,
+          headers: const <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
         );
-        return ResponseBody.fromString('{"value":99}', 200, headers: {
-          Headers.contentTypeHeader: [Headers.jsonContentType],
-        });
       });
 
-      final response = await dio.get<Map<String, dynamic>>('/secure');
-      expect(attempts, 2);
-      expect(refresher.calls, 1);
-      expect(response.data?['value'], 99);
+      final onlineResult = await caller.callResponse<dynamic>(
+        () => dio.get<dynamic>('/ping'),
+      );
+      expect(onlineResult.isSuccess, isTrue);
+      expect(capturedHeaders?[ApiHeaderKey.acceptLanguage], 'ar');
+      expect(capturedHeaders?['X-Custom-App'], 'demo');
     });
 
-    test('RefreshInterceptor broadcasts sessionExpired via GlobalErrorSender on failure',
-        () async {
-      final bus = GlobalErrorBus();
-      final eventFuture = bus.errors.first;
-
-      final dio = const DioFactory().create(
-        config: const NetworkConfig(baseUrl: 'https://api.example.test'),
-        tokenRefresher: _FakeTokenRefresher(nextToken: null),
-        globalErrorSender: bus,
+    test('SslConfiguration equality includes trustedCertificates', () {
+      final a = SslConfiguration(
+        trustedCertificates: [Uint8List.fromList([1, 2, 3])],
       );
-      dio.httpClientAdapter = _StubAdapter(
-        (_) async => ResponseBody.fromString('{"message":"expired"}', 401),
+      final b = SslConfiguration(
+        trustedCertificates: [Uint8List.fromList([4, 5, 6])],
       );
-
-      await expectLater(
-        () => dio.get<dynamic>('/secure'),
-        throwsA(isA<DioException>()),
-      );
-
-      final event = await eventFuture;
-      expect(event.code, NetworkGlobalErrorCodes.sessionExpired);
-      await bus.dispose();
-    });
-
-    test('NetworkCachingManager expires entries by TTL and invalidates by tag',
-        () async {
-      final clock = _ManualClock(1000);
-      final cache = NetworkCachingManagerImpl(clock);
-
-      await cache.put(
-        cacheKey: 'k1',
-        data: <String, dynamic>{'id': 1},
-        ttl: const Duration(milliseconds: 500),
-        tags: const ['users'],
-      );
-      expect(await cache.get('k1'), <String, dynamic>{'id': 1});
-
-      clock.epochMs = 1600;
-      expect(await cache.get('k1'), isNull);
-
-      await cache.put(
-        cacheKey: 'k2',
-        data: <String, dynamic>{'id': 2},
-        ttl: const Duration(minutes: 5),
-        tags: const ['users'],
-      );
-      await cache.invalidateTags(const ['users']);
-      expect(await cache.get('k2'), isNull);
-    });
-
-    test('ApiRateLimiterImpl throttles within cooldown window', () {
-      final clock = _ManualClock(10000);
-      final limiter = ApiRateLimiterImpl(clock);
-
-      expect(limiter.shouldFetch('/users', const Duration(seconds: 10)), isTrue);
-      expect(limiter.shouldFetch('/users', const Duration(seconds: 10)), isFalse);
-
-      clock.epochMs += 10000;
-      expect(limiter.shouldFetch('/users', const Duration(seconds: 10)), isTrue);
-    });
-
-    test('EmptyJsonValueStripper cleans nested empty strings', () {
-      const stripper = EmptyJsonValueStripper();
-      final cleaned = stripper.strip(<String, dynamic>{
-        'name': 'Alice',
-        'empty': '',
-        'nested': <String, dynamic>{'keep': 1, 'drop': ''},
-        'list': <dynamic>['a', '', 'b'],
-      });
-
-      expect(cleaned, <String, dynamic>{
-        'name': 'Alice',
-        'nested': <String, dynamic>{'keep': 1},
-        'list': <dynamic>['a', 'b'],
-      });
+      expect(a, isNot(equals(b)));
     });
   });
 }

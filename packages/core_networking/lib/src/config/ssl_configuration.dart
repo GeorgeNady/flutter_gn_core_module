@@ -23,6 +23,7 @@ class SslConfiguration extends Equatable {
         enablePinning,
         pinnedHosts,
         sha256CertPins,
+        trustedCertificates,
         allowBadCertificates,
       ];
 }

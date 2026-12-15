@@ -29,23 +29,25 @@ class CorePersistencePackageModule extends _i526.MicroPackageModule {
     final corePersistenceModule = _$CorePersistenceModule();
     gh.lazySingleton<_i558.FlutterSecureStorage>(
         () => corePersistenceModule.secureStorage);
+    gh.lazySingleton<_i460.SharedPreferencesAsync>(
+        () => corePersistenceModule.sharedPreferencesAsync);
     gh.lazySingleton<_i560.CachingManager>(
-      () => _i100.InMemoryCachingManagerImpl(gh<_i873.TimeUtilsProvider>()),
-      instanceName: 'in_memory_caching_manager',
-    );
-    gh.lazySingleton<_i560.CachingManager>(
-      () => _i391.StandardCachingManagerImpl(
-        gh<_i873.TimeUtilsProvider>(),
-        preferences: gh<_i460.SharedPreferences>(),
+      () => _i391.StandardCachingManagerImpl.di(
+        gh<_i460.SharedPreferencesAsync>(),
+        gh<_i873.Clock>(),
       ),
       instanceName: 'standard_caching_manager',
     );
     gh.lazySingleton<_i560.CachingManager>(
-      () => _i944.SecureCachingManagerImpl(
+      () => _i944.SecureCachingManagerImpl.di(
         gh<_i558.FlutterSecureStorage>(),
-        gh<_i873.TimeUtilsProvider>(),
+        gh<_i873.Clock>(),
       ),
       instanceName: 'secure_caching_manager',
+    );
+    gh.lazySingleton<_i560.CachingManager>(
+      () => _i100.InMemoryCachingManagerImpl.di(gh<_i873.Clock>()),
+      instanceName: 'in_memory_caching_manager',
     );
   }
 }

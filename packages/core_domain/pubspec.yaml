@@ -1,6 +1,6 @@
 name: core_domain
-description: "Pure Dart Clean Architecture domain layer: BaseRepository, CoreUseCase family, CoreResult/CoreFailure, mappers, pagination models, and SyncState."
-version: 0.2.0
+description: "Pure Dart Clean Architecture innermost domain layer: CoreResult, extensible CoreFailure hierarchy, and CoreUseCase contracts with zero transport or Flutter dependencies."
+version: 0.3.0
 publish_to: none
 
 resolution: workspace
@@ -9,8 +9,6 @@ environment:
   sdk: ^3.11.0
 
 dependencies:
-  core_networking:
-    path: ../core_networking
   equatable: ^2.0.7
   meta: ^1.16.0
 

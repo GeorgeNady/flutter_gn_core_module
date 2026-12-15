@@ -1,20 +1,21 @@
+/// Pure Dart Clean Architecture innermost domain layer:
+/// CoreResult, extensible CoreFailure hierarchy, and CoreUseCase contracts.
 library;
 
-export 'src/mappers/base_mapper.dart';
-export 'src/mappers/base_mapper_list_x.dart';
-export 'src/mappers/domain_mapper.dart';
-export 'src/models/page_request.dart';
-export 'src/models/paginated_result.dart';
-export 'src/models/paging_state.dart';
-export 'src/models/sync_state.dart';
-export 'src/repository/base_repository.dart';
+export 'src/failure/cache_failure.dart';
+export 'src/failure/cancelled_failure.dart';
+export 'src/failure/core_failure.dart';
+export 'src/failure/forbidden_failure.dart';
+export 'src/failure/network_failure.dart';
+export 'src/failure/no_internet_failure.dart';
+export 'src/failure/not_found_failure.dart';
+export 'src/failure/server_failure.dart';
+export 'src/failure/timeout_failure.dart';
+export 'src/failure/unauthorized_failure.dart';
+export 'src/failure/unexpected_failure.dart';
+export 'src/failure/validation_failure.dart';
 export 'src/result/core_result.dart';
-export 'src/result/error_mapper.dart';
-export 'src/result/result_error_mapper.dart';
-export 'src/use_cases/core_failure_dispatch_mixin.dart';
-export 'src/use_cases/core_flow_use_case.dart';
-export 'src/use_cases/core_offline_first_flow_use_case.dart';
-export 'src/use_cases/core_result_error_use_case.dart';
-export 'src/use_cases/core_result_use_case.dart';
+export 'src/use_cases/core_no_params_stream_use_case.dart';
+export 'src/use_cases/core_no_params_use_case.dart';
+export 'src/use_cases/core_stream_use_case.dart';
 export 'src/use_cases/core_use_case.dart';
-export 'src/use_cases/no_params.dart';

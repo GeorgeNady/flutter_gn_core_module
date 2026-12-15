@@ -1,13 +1,19 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:core_networking/core_networking.dart';
+import 'package:core_utilities/core_utilities.dart';
 import 'package:injectable/injectable.dart';
+import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 
-/// Flutter `connectivity_plus` implementation of `core_networking`'s [ConnectivityMonitor].
+/// Flutter `connectivity_plus` + `internet_connection_checker_plus`
+/// implementation of `core_utilities`'s [ConnectivityMonitor].
 @LazySingleton(as: ConnectivityMonitor)
 class ConnectivityMonitorImpl implements ConnectivityMonitor {
-  ConnectivityMonitorImpl(this._connectivity);
+  ConnectivityMonitorImpl(
+    this._connectivity,
+    this._internetConnection,
+  );
 
   final Connectivity _connectivity;
+  final InternetConnection _internetConnection;
 
   @override
   Future<ConnectionStatus> getCurrentStatus() async {
@@ -17,6 +23,12 @@ class ConnectivityMonitorImpl implements ConnectivityMonitor {
 
   @override
   Future<bool> get isConnected async => (await getCurrentStatus()).isConnected;
+
+  @override
+  Future<bool> get hasInternetAccess async {
+    if (!await isConnected) return false;
+    return _internetConnection.hasInternetAccess;
+  }
 
   @override
   Stream<ConnectionStatus> get onStatusChanged =>

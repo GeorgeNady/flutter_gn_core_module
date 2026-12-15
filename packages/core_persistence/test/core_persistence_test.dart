@@ -1,30 +1,61 @@
 import 'package:core_persistence/core_persistence.dart';
-import 'package:core_utilities/core_utilities.dart';
+import 'package:core_utilities/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-class _ManualClock extends TimeUtilsProviderImpl {
-  _ManualClock(this.epochMs);
-  int epochMs;
-
-  @override
-  int currentEpochMillis() => epochMs;
-}
 
 void main() {
   group('InMemoryCachingManagerImpl', () {
-    test('stores values and expires entries after TTL', () async {
-      final clock = _ManualClock(1000);
-      final cache = InMemoryCachingManagerImpl(clock);
-      const key = CacheKey('profile');
+    late FakeClock clock;
+    late InMemoryCachingManagerImpl cache;
 
-      await cache.set(key, 'Alice', ttl: const Duration(milliseconds: 500));
-      expect(await cache.get(key), 'Alice');
-      expect(await cache.containsKey(key), isTrue);
+    setUp(() {
+      clock = FakeClock(initialTime: DateTime.utc(2026, 6, 1, 12));
+      cache = InMemoryCachingManagerImpl(clock);
+    });
 
-      clock.epochMs = 1500;
+    test('stores and retrieves typed values', () async {
+      await cache.set(const CacheKey('str'), 'hello');
+      await cache.setInt(const CacheKey('int'), 42);
+      await cache.setDouble(const CacheKey('dbl'), 3.14);
+      await cache.setBool(const CacheKey('bool'), true);
+      await cache.setStringList(const CacheKey('list'), <String>['a', 'b']);
+      await cache.setJson(
+        const CacheKey('json'),
+        <String, dynamic>{'v': 'should-not-collide', 'nested': 1},
+      );
+
+      expect(await cache.get(const CacheKey('str')), 'hello');
+      expect(await cache.getInt(const CacheKey('int')), 42);
+      expect(await cache.getDouble(const CacheKey('dbl')), 3.14);
+      expect(await cache.getBool(const CacheKey('bool')), isTrue);
+      expect(await cache.getStringList(const CacheKey('list')), ['a', 'b']);
+      expect(
+        await cache.getJson(const CacheKey('json')),
+        <String, dynamic>{'v': 'should-not-collide', 'nested': 1},
+      );
+    });
+
+    test('does not collide when user stores raw JSON containing "v"', () async {
+      const rawUserJson = '{"v":"user-value","exp":1}';
+      await cache.set(const CacheKey('user_json'), rawUserJson);
+      expect(await cache.get(const CacheKey('user_json')), rawUserJson);
+    });
+
+    test('evicts entries after TTL elapses', () async {
+      const key = CacheKey('session');
+      await cache.set(key, 'abc', ttl: const Duration(seconds: 30));
+      expect(await cache.get(key), 'abc');
+
+      clock.advance(const Duration(seconds: 31));
       expect(await cache.get(key), isNull);
       expect(await cache.containsKey(key), isFalse);
-      expect(await cache.getOrDefault(key, 'fallback'), 'fallback');
+    });
+
+    test('clear removes owned keys', () async {
+      await cache.set(const CacheKey('a'), '1');
+      await cache.set(const CacheKey('b'), '2');
+      await cache.clear();
+      expect(await cache.get(const CacheKey('a')), isNull);
+      expect(await cache.get(const CacheKey('b')), isNull);
     });
   });
 }

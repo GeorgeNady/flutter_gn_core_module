@@ -1,43 +1,57 @@
-import 'package:core_networking/core_networking.dart';
 import 'package:equatable/equatable.dart';
 
-part 'core_success.dart';
-part 'core_failure.dart';
-part 'core_network_failure.dart';
-part 'core_unauthorized_failure.dart';
-part 'core_timeout_failure.dart';
-part 'core_no_internet_failure.dart';
-part 'core_waf_blocked_failure.dart';
-part 'core_business_failure.dart';
-part 'core_general_failure.dart';
-part 'core_unexpected_failure.dart';
+import '../failure/core_failure.dart';
 
-/// Unified domain-layer sealed result returned by repositories and use cases.
+part 'core_success.dart';
+part 'core_error.dart';
+
+/// Sealed domain-layer outcome holding either a non-null [CoreSuccess] value
+/// of type [T] or a [CoreError] wrapping a [CoreFailure].
 sealed class CoreResult<T> extends Equatable {
   const CoreResult();
 
+  const factory CoreResult.success(T data) = CoreSuccess<T>;
+
+  const factory CoreResult.error(CoreFailure failure) = CoreError<T>;
+
   bool get isSuccess => this is CoreSuccess<T>;
-  bool get isFailure => this is CoreFailure<T>;
+
+  bool get isError => this is CoreError<T>;
+
+  bool get isFailure => isError;
 
   T? get dataOrNull => switch (this) {
         CoreSuccess<T>(:final data) => data,
-        CoreFailure<T>() => null,
+        CoreError<T>() => null,
+      };
+
+  CoreFailure? get failureOrNull => switch (this) {
+        CoreSuccess<T>() => null,
+        CoreError<T>(:final failure) => failure,
+      };
+
+  T get dataOrThrow => switch (this) {
+        CoreSuccess<T>(:final data) => data,
+        CoreError<T>(:final failure) => throw failure,
       };
 
   R fold<R>({
-    required R Function(T? data) onSuccess,
-    required R Function(CoreFailure<T> failure) onFailure,
+    required R Function(T data) onSuccess,
+    required R Function(CoreFailure failure) onFailure,
   }) =>
       switch (this) {
         CoreSuccess<T>(:final data) => onSuccess(data),
-        final CoreFailure<T> failure => onFailure(failure),
+        CoreError<T>(:final failure) => onFailure(failure),
       };
 
-  CoreResult<R> map<R>(R? Function(T? data) transform) => switch (this) {
-        CoreSuccess<T>(:final data, :final code) => CoreSuccess<R>(
-            data: transform(data),
-            code: code,
-          ),
-        final CoreFailure<T> failure => failure.cast<R>(),
+  CoreResult<R> map<R>(R Function(T data) transform) => switch (this) {
+        CoreSuccess<T>(:final data) => CoreSuccess<R>(transform(data)),
+        CoreError<T>(:final failure) => CoreError<R>(failure),
+      };
+
+  CoreResult<R> flatMap<R>(CoreResult<R> Function(T data) transform) =>
+      switch (this) {
+        CoreSuccess<T>(:final data) => transform(data),
+        CoreError<T>(:final failure) => CoreError<R>(failure),
       };
 }

@@ -1,54 +1,40 @@
 import 'package:core_utilities/core_utilities.dart';
 import 'package:injectable/injectable.dart';
 
-import '../models/cache_entry.dart';
-import '../models/cache_key.dart';
+import 'base_caching_manager.dart';
 import 'caching_manager.dart';
 import 'caching_qualifiers.dart';
 
-/// Ephemeral in-memory [CachingManager] with TTL support.
+/// Process-lifetime in-memory persistence backed by a [Map].
 @Named(CachingQualifiers.inMemory)
 @LazySingleton(as: CachingManager)
-class InMemoryCachingManagerImpl implements CachingManager {
-  InMemoryCachingManagerImpl(this._timeUtilsProvider);
+class InMemoryCachingManagerImpl extends BaseCachingManager {
+  InMemoryCachingManagerImpl(
+    super.clock, {
+    super.keyPrefix,
+  });
 
-  final TimeUtilsProvider _timeUtilsProvider;
-  final Map<String, CacheEntry> _entries = <String, CacheEntry>{};
+  @factoryMethod
+  factory InMemoryCachingManagerImpl.di(Clock clock) =>
+      InMemoryCachingManagerImpl(clock);
+
+  final Map<String, String> _store = <String, String>{};
 
   @override
-  Future<void> set(CacheKey key, String value, {Duration? ttl}) async {
-    final expiresAt = ttl != null
-        ? _timeUtilsProvider.currentEpochMillis() + ttl.inMilliseconds
-        : null;
-    _entries[key.name] =
-        CacheEntry(value: value, expiresAtEpochMillis: expiresAt);
+  Future<String?> readRaw(String storageKey) async => _store[storageKey];
+
+  @override
+  Future<void> writeRaw(String storageKey, String encodedValue) async {
+    _store[storageKey] = encodedValue;
   }
 
   @override
-  Future<String?> get(CacheKey key) async {
-    final entry = _entries[key.name];
-    if (entry == null) return null;
-    if (entry.isExpired(_timeUtilsProvider.currentEpochMillis())) {
-      _entries.remove(key.name);
-      return null;
-    }
-    return entry.value;
+  Future<void> deleteRaw(String storageKey) async {
+    _store.remove(storageKey);
   }
 
   @override
-  Future<String> getOrDefault(CacheKey key, String defaultValue) async =>
-      await get(key) ?? defaultValue;
-
-  @override
-  Future<bool> containsKey(CacheKey key) async => (await get(key)) != null;
-
-  @override
-  Future<void> remove(CacheKey key) async {
-    _entries.remove(key.name);
-  }
-
-  @override
-  Future<void> clear() async {
-    _entries.clear();
+  Future<void> clearNamespaced() async {
+    _store.removeWhere((key, _) => key.startsWith(keyPrefix));
   }
 }

@@ -2,13 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_gn_mvi_bloc_widget/flutter_gn_mvi_bloc_widget.dart';
 
-import '../bloc/base_bloc.dart';
-import '../bloc/base_event.dart';
-import '../bloc/base_side_effect.dart';
-import '../bloc/base_state.dart';
-
-/// Standalone listener widget for reacting to [BaseBloc.sideEffects] without subclassing.
+/// Standalone listener widget for reacting to [BaseBloc.sideEffects] without
+/// subclassing [StatefulBlocWidget] or [StatelessBlocWidget].
 class BlocSideEffectListener<
     B extends BaseBloc<BaseEvent, SE, BaseState>,
     SE extends BaseSideEffect> extends StatefulWidget {
@@ -31,26 +28,29 @@ class BlocSideEffectListener<
 class _BlocSideEffectListenerState<
     B extends BaseBloc<BaseEvent, SE, BaseState>,
     SE extends BaseSideEffect> extends State<BlocSideEffectListener<B, SE>> {
+  B? _bloc;
   StreamSubscription<SE>? _subscription;
 
   @override
-  void initState() {
-    super.initState();
-    _subscribe();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncSubscription();
   }
 
   @override
   void didUpdateWidget(covariant BlocSideEffectListener<B, SE> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.bloc != widget.bloc) {
-      unawaited(_subscription?.cancel());
-      _subscribe();
+      _syncSubscription();
     }
   }
 
-  void _subscribe() {
-    final targetBloc =
-        widget.bloc ?? BlocProvider.of<B>(context, listen: false);
+  void _syncSubscription() {
+    final targetBloc = widget.bloc ?? context.read<B>();
+    if (identical(targetBloc, _bloc)) return;
+
+    unawaited(_subscription?.cancel());
+    _bloc = targetBloc;
     _subscription = targetBloc.sideEffects.listen((effect) {
       if (mounted) widget.onSideEffect(context, effect);
     });

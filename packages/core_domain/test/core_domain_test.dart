@@ -1,139 +1,101 @@
 import 'package:core_domain/core_domain.dart';
-import 'package:core_networking/core_networking.dart';
 import 'package:test/test.dart';
 
-class _TestRepository extends BaseRepository {
-  const _TestRepository();
+class _CustomDomainFailure extends CoreFailure {
+  const _CustomDomainFailure({super.message, super.code});
 }
 
-class _SampleUseCase extends CoreResultUseCase<NoParams, String> {
-  const _SampleUseCase(this.result);
-  final RestResult<String> result;
+class _DoubleUseCase implements CoreUseCase<int, int> {
+  const _DoubleUseCase();
 
   @override
-  Future<CoreResult<String>> execute(NoParams input) async => switch (result) {
-        final RestResultSuccess<String> s => handleSuccess(s),
-        final RestResultFailure<String> f => handleFailure(f),
-      };
+  Future<CoreResult<int>> call(int input) async =>
+      input >= 0
+          ? CoreSuccess<int>(input * 2)
+          : const CoreError<int>(
+              ValidationFailure(
+                message: 'Must be non-negative',
+                fieldErrors: {'input': 'negative'},
+              ),
+            );
+}
+
+class _PingUseCase implements CoreNoParamsUseCase<String> {
+  const _PingUseCase();
+
+  @override
+  Future<CoreResult<String>> call() async => const CoreSuccess<String>('pong');
+}
+
+class _CounterStreamUseCase implements CoreStreamUseCase<int, int> {
+  const _CounterStreamUseCase();
+
+  @override
+  Stream<CoreResult<int>> call(int input) async* {
+    for (var i = 1; i <= input; i++) {
+      yield CoreSuccess<int>(i);
+    }
+  }
 }
 
 void main() {
-  group('BaseRepository', () {
-    const repo = _TestRepository();
-
-    test('execute maps remote data and saves to local cache', () async {
-      String? saved;
-      final result = await repo.execute<String, int>(
-        fetchFromRemote: () async =>
-            const RestResultSuccess<int>(code: 200, value: 42),
-        mapRemoteToDomain: (remote) => 'item-$remote',
-        saveDomainData: (domain) async => saved = domain,
+  group('CoreResult & CoreFailure', () {
+    test('CoreSuccess preserves non-null data and transforms via map/flatMap', () {
+      const result = CoreResult<int>.success(10);
+      expect(result.isSuccess, isTrue);
+      expect(result.isError, isFalse);
+      expect(result.dataOrNull, 10);
+      expect(result.dataOrThrow, 10);
+      expect(result.map((v) => v * 3), const CoreSuccess<int>(30));
+      expect(
+        result.flatMap((v) => CoreSuccess<String>('val=$v')),
+        const CoreSuccess<String>('val=10'),
       );
-
-      expect(result, isA<RestResultSuccess<String>>());
-      expect((result as RestResultSuccess<String>).value, 'item-42');
-      expect(saved, 'item-42');
     });
 
-    test('executeWithRetry succeeds on subsequent attempt', () async {
-      var attempts = 0;
-      final result = await repo.executeWithRetry<String, String>(
-        maxRetries: 3,
-        retryDelay: const Duration(milliseconds: 5),
-        fetchFromRemote: () async {
-          attempts++;
-          if (attempts < 3) {
-            return RestResultFailure<String>(
-              errorType: const NetworkConnectionError(
-                NetworkConnectionErrorType.gatewayTimeout,
-              ),
-              errorReason: 'timeout',
-              exception: Exception('timeout'),
-            );
-          }
-          return const RestResultSuccess<String>(value: 'ok');
-        },
+    test('CoreError propagates non-generic extensible CoreFailure without cast', () {
+      const failure = _CustomDomainFailure(code: 'E_CUSTOM', message: 'Boom');
+      const result = CoreResult<int>.error(failure);
+
+      expect(result.isError, isTrue);
+      expect(result.dataOrNull, isNull);
+      expect(result.failureOrNull, failure);
+      expect(() => result.dataOrThrow, throwsA(failure));
+
+      final mapped = result.map((v) => v.toString());
+      expect(mapped, const CoreError<String>(failure));
+
+      final folded = result.fold(
+        onSuccess: (v) => 'ok:$v',
+        onFailure: (f) => 'err:${f.code}',
       );
-
-      expect(attempts, 3);
-      expect((result as RestResultSuccess<String>).value, 'ok');
-    });
-
-    test('executeOfflineFirst emits local then fresh remote and respects showDataOnFailure',
-        () async {
-      String? cached = 'cached-v1';
-      final emissions = await repo
-          .executeOfflineFirst<String, String>(
-            fetchFromLocal: () async => cached,
-            fetchFromRemote: () async =>
-                const RestResultSuccess<String>(value: 'remote-v2'),
-            saveDomainData: (d) async => cached = d,
-          )
-          .toList();
-
-      expect(emissions.length, 2);
-      expect((emissions[0] as RestResultSuccess<String>).value, 'cached-v1');
-      expect((emissions[1] as RestResultSuccess<String>).value, 'remote-v2');
-
-      final offlineEmissions = await repo
-          .executeOfflineFirst<String, String>(
-            fetchFromLocal: () async => 'cached-v1',
-            fetchFromRemote: () async => RestResultFailure<String>(
-              errorType: const NetworkConnectionError(
-                NetworkConnectionErrorType.noInternetConnection,
-              ),
-              errorReason: 'offline',
-              exception: Exception('offline'),
-            ),
-            saveDomainData: (_) async {},
-            showDataOnFailure: true,
-          )
-          .toList();
-
-      expect(offlineEmissions.length, 1);
+      expect(folded, 'err:E_CUSTOM');
     });
   });
 
-  group('CoreResultUseCase & PagingState', () {
-    test('dispatches RestResultSuccess and RestResultFailure into CoreResult',
-        () async {
-      const okUseCase = _SampleUseCase(
-        RestResultSuccess<String>(code: 200, value: 'data'),
-      );
-      expect(
-        await okUseCase(const NoParams()),
-        const CoreSuccess<String>(code: 200, data: 'data'),
-      );
-
-      final unauthUseCase = _SampleUseCase(
-        RestResultFailure<String>(
-          errorType: const NetworkConnectionError(
-            NetworkConnectionErrorType.unauthorized,
-          ),
-          errorReason: 'Unauthorized',
-          exception: Exception('401'),
-        ),
-      );
-      expect(
-        await unauthUseCase(const NoParams()),
-        isA<CoreUnauthorizedFailure<String>>(),
-      );
+  group('UseCase contracts', () {
+    test('CoreUseCase returns CoreSuccess or CoreError', () async {
+      const uc = _DoubleUseCase();
+      expect(await uc(5), const CoreSuccess<int>(10));
+      final err = await uc(-1);
+      expect(err.failureOrNull, isA<ValidationFailure>());
     });
 
-    test('PagingState.appendPage appends items and updates hasReachedEnd', () {
-      const initial = PagingState<int, String>();
-      final page1 = initial.appendPage(
-        const PaginatedResult<int, String>(items: ['a', 'b'], nextKey: 2),
-      );
-      expect(page1.items, ['a', 'b']);
-      expect(page1.nextKey, 2);
-      expect(page1.hasReachedEnd, isFalse);
+    test('CoreNoParamsUseCase executes without input', () async {
+      const uc = _PingUseCase();
+      expect(await uc(), const CoreSuccess<String>('pong'));
+    });
 
-      final page2 = page1.appendPage(
-        const PaginatedResult<int, String>(items: ['c']),
+    test('CoreStreamUseCase emits CoreResult stream', () async {
+      const uc = _CounterStreamUseCase();
+      await expectLater(
+        uc(2),
+        emitsInOrder([
+          const CoreSuccess<int>(1),
+          const CoreSuccess<int>(2),
+          emitsDone,
+        ]),
       );
-      expect(page2.items, ['a', 'b', 'c']);
-      expect(page2.hasReachedEnd, isTrue);
     });
   });
 }

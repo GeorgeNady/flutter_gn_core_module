@@ -1,11 +1,6 @@
-import 'package:meta/meta.dart';
+import '../result/core_result.dart';
 
-/// Plain use case returning [Output] directly (no `RestResult` wrapping).
-abstract class CoreUseCase<Input, Output> {
-  const CoreUseCase();
-
-  @protected
-  Future<Output> execute(Input input);
-
-  Future<Output> call(Input input) => execute(input);
+/// Asynchronous domain use case accepting [Input] and returning [CoreResult<Output>].
+abstract interface class CoreUseCase<Input, Output> {
+  Future<CoreResult<Output>> call(Input input);
 }

@@ -1,6 +1,6 @@
 name: core_device
-description: Single-responsibility Flutter hardware & OS integration package providing DeviceInfoProvider and the connectivity_plus implementation of ConnectivityMonitor.
-version: 0.2.0
+description: Single-responsibility Flutter hardware & OS integration package providing DeviceInfoProvider and the connectivity_plus + internet_connection_checker_plus implementation of ConnectivityMonitor.
+version: 0.3.0
 publish_to: none
 
 resolution: workspace
@@ -13,12 +13,13 @@ dependencies:
   flutter:
     sdk: flutter
   connectivity_plus: ^6.1.0
-  core_networking:
-    path: ../core_networking
+  core_utilities:
+    path: ../core_utilities
   device_info_plus: ^11.3.0
   equatable: ^2.0.7
-  get_it: ^8.0.3
+  get_it: ^9.2.1
   injectable: ^2.5.0
+  internet_connection_checker_plus: ^2.7.1
   package_info_plus: ^8.3.0
 
 dev_dependencies:

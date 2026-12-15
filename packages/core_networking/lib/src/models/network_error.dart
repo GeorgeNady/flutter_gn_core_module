@@ -1,18 +1,18 @@
 import 'package:equatable/equatable.dart';
 
-import 'general_network_error_type.dart';
-import 'network_connection_error_type.dart';
-import 'other_network_error_type.dart';
-
-part 'network_connection_error.dart';
 part 'business_network_error.dart';
-part 'general_network_error.dart';
-part 'other_network_error.dart';
+part 'cancelled_network_error.dart';
+part 'client_network_error.dart';
+part 'no_internet_network_error.dart';
+part 'serialization_network_error.dart';
+part 'server_network_error.dart';
+part 'ssl_network_error.dart';
+part 'timeout_network_error.dart';
+part 'unknown_network_error.dart';
 
-/// Sealed hierarchy categorizing transport, server, business, and security errors.
+/// Backend-agnostic, HTTP-standard sealed hierarchy representing all network errors.
 sealed class NetworkError extends Equatable {
-  const NetworkError();
+  const NetworkError({this.message});
 
-  @override
-  List<Object?> get props => [];
+  final String? message;
 }

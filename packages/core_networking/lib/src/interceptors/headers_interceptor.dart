@@ -1,18 +1,18 @@
-import 'package:core_utilities/core_utilities.dart';
 import 'package:dio/dio.dart';
 
-import '../auth/headers_provider.dart';
 import '../enums/api_header_key.dart';
+import 'headers_provider.dart';
 
-/// Injects standard headers (`Accept-Language`) plus any app-specific headers via [HeadersProvider].
+/// Injects standard headers (`Accept-Language` via [languageCodeProvider])
+/// plus any app-specific headers via [HeadersProvider].
 class HeadersInterceptor extends Interceptor {
   HeadersInterceptor({
-    LocaleManager? localeManager,
+    String? Function()? languageCodeProvider,
     HeadersProvider? headersProvider,
-  })  : _localeManager = localeManager,
+  })  : _languageCodeProvider = languageCodeProvider,
         _headersProvider = headersProvider;
 
-  final LocaleManager? _localeManager;
+  final String? Function()? _languageCodeProvider;
   final HeadersProvider? _headersProvider;
 
   @override
@@ -20,10 +20,11 @@ class HeadersInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    if (_localeManager != null) {
+    final languageCode = _languageCodeProvider?.call();
+    if (languageCode != null && languageCode.isNotEmpty) {
       options.headers.putIfAbsent(
         ApiHeaderKey.acceptLanguage,
-        () => _localeManager.languageCode,
+        () => languageCode,
       );
     }
 

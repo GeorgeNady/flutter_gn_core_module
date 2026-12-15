@@ -1,24 +1,23 @@
+import 'dart:developer' as developer;
+
 import 'package:core_utilities/core_utilities.dart';
 import 'package:dio/dio.dart';
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
+import 'package:dio_smart_retry/dio_smart_retry.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
-import '../auth/headers_provider.dart';
-import '../auth/token_provider.dart';
-import '../auth/token_refresher.dart';
-import '../caching/network_caching_manager.dart';
 import '../config/network_config.dart';
+import '../config/retry_config.dart';
 import '../config/ssl_configuration.dart';
-import '../connectivity/connectivity_monitor.dart';
-import '../interceptors/authorization_interceptor.dart';
-import '../interceptors/cache_invalidation_interceptor.dart';
 import '../interceptors/connectivity_interceptor.dart';
-import '../interceptors/core_logger_interceptor.dart';
-import '../interceptors/empty_stripping_interceptor.dart';
 import '../interceptors/headers_interceptor.dart';
-import '../interceptors/network_cache_interceptor.dart';
-import '../interceptors/refresh_interceptor.dart';
+import '../interceptors/headers_provider.dart';
 import 'dio_ssl_adapter.dart';
 
-/// Factory assembling a properly ordered [Dio] client with optional SSL pinning and plugins.
+/// Factory assembling a properly ordered [Dio] client with optional SSL pinning,
+/// connectivity checks, HTTP caching (`dio_cache_interceptor`), retry backoff
+/// (`dio_smart_retry`), custom interceptors (such as app auth), and logging
+/// (`pretty_dio_logger`).
 class DioFactory {
   const DioFactory();
 
@@ -26,15 +25,12 @@ class DioFactory {
     required NetworkConfig config,
     SslConfiguration? sslConfiguration,
     ConnectivityMonitor? connectivityMonitor,
-    LocaleManager? localeManager,
+    String? Function()? languageCodeProvider,
     HeadersProvider? headersProvider,
-    TokenProvider? tokenProvider,
-    TokenRefresher? tokenRefresher,
-    Future<void> Function()? onRefreshFailed,
-    GlobalErrorSender? globalErrorSender,
-    NetworkCachingManager? cachingManager,
-    bool stripEmptyJsonByDefault = false,
+    CacheOptions? cacheOptions,
+    RetryConfig? retryConfig,
     List<Interceptor> extraInterceptors = const <Interceptor>[],
+    void Function(Object object)? logPrint,
   }) {
     final dio = Dio(
       BaseOptions(
@@ -56,33 +52,29 @@ class DioFactory {
       dio.interceptors.add(ConnectivityInterceptor(connectivityMonitor));
     }
 
-    dio.interceptors.add(
-      HeadersInterceptor(
-        localeManager: localeManager,
-        headersProvider: headersProvider,
-      ),
-    );
-
-    if (tokenProvider != null) {
-      dio.interceptors.add(AuthorizationInterceptor(tokenProvider));
-    }
-
-    dio.interceptors.add(
-      EmptyStrippingInterceptor(stripByDefault: stripEmptyJsonByDefault),
-    );
-
-    if (cachingManager != null) {
-      dio.interceptors.add(NetworkCacheInterceptor(cachingManager));
-      dio.interceptors.add(CacheInvalidationInterceptor(cachingManager));
-    }
-
-    if (tokenRefresher != null) {
+    if (languageCodeProvider != null || headersProvider != null) {
       dio.interceptors.add(
-        RefreshInterceptor(
+        HeadersInterceptor(
+          languageCodeProvider: languageCodeProvider,
+          headersProvider: headersProvider,
+        ),
+      );
+    }
+
+    if (cacheOptions != null) {
+      dio.interceptors.add(DioCacheInterceptor(options: cacheOptions));
+    }
+
+    if (retryConfig != null) {
+      dio.interceptors.add(
+        RetryInterceptor(
           dio: dio,
-          tokenRefresher: tokenRefresher,
-          onRefreshFailed: onRefreshFailed,
-          globalErrorSender: globalErrorSender,
+          retries: retryConfig.retries,
+          retryDelays: retryConfig.retryDelays,
+          retryableExtraStatuses: retryConfig.retryableExtraStatuses,
+          ignoreRetryEvaluatorExceptions:
+              retryConfig.ignoreRetryEvaluatorExceptions,
+          logPrint: logPrint != null ? (message) => logPrint(message) : null,
         ),
       );
     }
@@ -92,9 +84,21 @@ class DioFactory {
     }
 
     if (config.enableLogging) {
-      dio.interceptors.add(CoreLoggerInterceptor());
+      dio.interceptors.add(
+        PrettyDioLogger(
+          requestHeader: config.logRequestHeader,
+          requestBody: config.logRequestBody,
+          responseHeader: config.logResponseHeader,
+          responseBody: config.logResponseBody,
+          logPrint: logPrint ?? _defaultLog,
+        ),
+      );
     }
 
     return dio;
+  }
+
+  static void _defaultLog(Object object) {
+    developer.log(object.toString(), name: 'core_networking');
   }
 }

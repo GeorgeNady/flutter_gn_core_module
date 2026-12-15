@@ -7,15 +7,15 @@ import 'secret_key_provider.dart';
 
 @LazySingleton(as: SecretKeyProvider)
 class SecretKeyProviderImpl implements SecretKeyProvider {
-  const SecretKeyProviderImpl(this._randomizationProvider);
+  const SecretKeyProviderImpl(this._randomProvider);
 
-  final RandomizationProvider _randomizationProvider;
+  final SecureRandomProvider _randomProvider;
 
   @override
   Uint8List generateSecretKey({int lengthBytes = 32}) =>
-      _randomizationProvider.nextBytes(lengthBytes);
+      _randomProvider.nextBytes(lengthBytes);
 
   @override
   Uint8List generateIv({int lengthBytes = 12}) =>
-      _randomizationProvider.nextBytes(lengthBytes);
+      _randomProvider.nextBytes(lengthBytes);
 }

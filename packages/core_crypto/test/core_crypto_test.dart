@@ -3,145 +3,207 @@ import 'dart:typed_data';
 
 import 'package:core_crypto/core_crypto.dart';
 import 'package:core_utilities/core_utilities.dart';
+import 'package:core_utilities/testing.dart';
 import 'package:test/test.dart';
 
-class _InMemoryKeystore implements KeystoreManager {
-  final Map<String, String> _keys = <String, String>{};
-
-  @override
-  Future<bool> containsKey(String alias) async => _keys.containsKey(alias);
-
-  @override
-  Future<void> deleteAll() async => _keys.clear();
-
-  @override
-  Future<void> deleteKey(String alias) async => _keys.remove(alias);
-
-  @override
-  Future<String?> getKey(String alias) async => _keys[alias];
-
-  @override
-  Future<void> saveKey(String alias, String encodedKey) async =>
-      _keys[alias] = encodedKey;
-}
-
 void main() {
-  final randomProvider = RandomizationProviderImpl();
+  final randomProvider = SecureRandomProviderImpl();
   final secretKeyProvider = SecretKeyProviderImpl(randomProvider);
   final aesGcm = AesGcmEncryptionProvider();
   final aesCbc = AesCbcEncryptionProvider();
   final hashing = HashingProviderImpl();
-  const encoder = EncoderImpl();
-  final keystore = _InMemoryKeystore();
-  final cryptoManager = CryptoManagerImpl(
-    aesGcm,
-    aesCbc,
-    hashing,
-    secretKeyProvider,
-    encoder,
-  );
+  final cryptoManager = CryptoManagerImpl(aesGcm, aesCbc, hashing);
 
-  test('AES-GCM and AES-CBC round-trip encryption/decryption', () async {
-    final key = await cryptoManager.getOrCreateKey(
-      alias: 'session_key',
-      keystore: keystore,
-    );
-    expect(key.length, 32);
+  group('CryptoEncoder & ConstantTimeEquals', () {
+    test('encodes and decodes base64, base64url, and hex', () {
+      final bytes = utf8.encode('hello-crypto');
+      expect(
+        CryptoEncoder.decodeBase64(CryptoEncoder.encodeBase64(bytes)),
+        equals(bytes),
+      );
+      expect(
+        CryptoEncoder.decodeBase64Url(CryptoEncoder.encodeBase64Url(bytes)),
+        equals(bytes),
+      );
+      expect(
+        CryptoEncoder.decodeHex(CryptoEncoder.encodeHex(bytes)),
+        equals(bytes),
+      );
+    });
 
-    final gcmPayload = await cryptoManager.encryptText(
-      plainText: 'Sensitive payload 123',
-      secretKey: key,
-      algorithm: CryptoAlgorithm.aesGcm256,
-    );
-    expect(
-      await cryptoManager.decryptText(
-        payload: gcmPayload,
+    test('constant-time equality matches bytes and strings', () {
+      expect(ConstantTimeEquals.bytes([1, 2, 3], [1, 2, 3]), isTrue);
+      expect(ConstantTimeEquals.bytes([1, 2, 3], [1, 2, 4]), isFalse);
+      expect(ConstantTimeEquals.strings('abc', 'abc'), isTrue);
+      expect(ConstantTimeEquals.strings('abc', 'abd'), isFalse);
+    });
+  });
+
+  group('Symmetric encryption', () {
+    test('AES-256-GCM round-trips with AAD', () async {
+      final key = secretKeyProvider.generateSecretKey();
+      final aad = utf8.encode('context-header');
+      final payload = await cryptoManager.encryptText(
+        plainText: 'top secret payload',
         secretKey: key,
-        algorithm: CryptoAlgorithm.aesGcm256,
-      ),
-      'Sensitive payload 123',
-    );
-
-    final cbcPayload = await cryptoManager.encryptText(
-      plainText: 'CBC payload 456',
-      secretKey: key,
-      algorithm: CryptoAlgorithm.aesCbcPkcs7,
-    );
-    expect(
-      await cryptoManager.decryptText(
-        payload: cbcPayload,
+        aad: aad,
+      );
+      final decrypted = await cryptoManager.decryptText(
+        payload: payload,
         secretKey: key,
-        algorithm: CryptoAlgorithm.aesCbcPkcs7,
-      ),
-      'CBC payload 456',
-    );
+        aad: aad,
+      );
+      expect(decrypted, 'top secret payload');
+    });
+
+    test('AES-256-CBC-HMAC round-trips without AAD and rejects AAD', () async {
+      final key = secretKeyProvider.generateSecretKey();
+      final payload = await cryptoManager.encryptText(
+        plainText: 'cbc payload',
+        secretKey: key,
+        algorithm: SymmetricAlgorithm.aesCbcHmacSha256,
+      );
+      final decrypted = await cryptoManager.decryptText(
+        payload: payload,
+        secretKey: key,
+        algorithm: SymmetricAlgorithm.aesCbcHmacSha256,
+      );
+      expect(decrypted, 'cbc payload');
+
+      await expectLater(
+        () => aesCbc.encrypt(
+          plainText: utf8.encode('x'),
+          secretKey: key,
+          aad: utf8.encode('aad'),
+        ),
+        throwsUnsupportedError,
+      );
+    });
   });
 
-  test('HMAC-SHA256 SignatureProvider signs and verifies deterministically',
-      () async {
-    final signer = HmacSha256SignatureProvider(hashing, encoder);
-    final sig1 = await signer.sign(payload: 'hello', secret: 'secret');
-    final sig2 = await signer.sign(payload: 'hello', secret: 'secret');
-    expect(sig1, sig2);
-    expect(
-      await signer.verify(payload: 'hello', secret: 'secret', signature: sig1),
-      isTrue,
-    );
-    expect(
-      await signer.verify(
-        payload: 'tampered',
-        secret: 'secret',
-        signature: sig1,
-      ),
-      isFalse,
-    );
+  group('Hashing & HMAC signatures', () {
+    test('computes deterministic SHA-256 and SHA-512 hex', () async {
+      final sha256Hex = await cryptoManager.hashSha256Hex('abc');
+      expect(
+        sha256Hex,
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      );
+      final sha512Hex = await cryptoManager.hashSha512Hex('abc');
+      expect(sha512Hex.length, 128);
+    });
+
+    test('signs and verifies HMAC-SHA256', () async {
+      final signatureProvider = HmacSha256SignatureProvider(hashing);
+      const secret = 'super-secret-signing-key';
+      final sig = await signatureProvider.sign(
+        payload: 'message',
+        secret: secret,
+      );
+      expect(
+        await signatureProvider.verify(
+          payload: 'message',
+          signature: sig,
+          secret: secret,
+        ),
+        isTrue,
+      );
+      expect(
+        await signatureProvider.verify(
+          payload: 'tampered',
+          signature: sig,
+          secret: secret,
+        ),
+        isFalse,
+      );
+    });
   });
 
-  test('Non-blocking RSA-OAEP-SHA256 round-trip encryption/decryption',
-      () async {
-    const keyPairProvider = KeyPairProviderImpl();
-    final pair = await keyPairProvider.generateRsaKeyPair(bitLength: 1024);
-    final clear = Uint8List.fromList(utf8.encode('rsa-secret'));
-    final encrypted = keyPairProvider.encryptRsaOaep(
-      plainText: clear,
-      publicKey: pair.publicKey,
-    );
-    final decrypted = keyPairProvider.decryptRsaOaep(
-      cipherText: encrypted,
-      privateKey: pair.privateKey,
-    );
-    expect(utf8.decode(decrypted), 'rsa-secret');
+  group('RSA-OAEP & ECDH P-256', () {
+    test('generates agnostic RSA key pair and encrypts/decrypts', () async {
+      const rsa = KeyPairProviderImpl();
+      final pair = await rsa.generateRsaKeyPair(bitLength: 1024);
+      final cipher = await rsa.encryptRsaOaep(
+        plainText: Uint8List.fromList(utf8.encode('secret-key-bytes')),
+        publicKey: pair.publicKey,
+      );
+      final clear = await rsa.decryptRsaOaep(
+        cipherText: cipher,
+        privateKey: pair.privateKey,
+      );
+      expect(utf8.decode(clear), 'secret-key-bytes');
+    });
+
+    test('derives matching shared secret via ECDH P-256', () async {
+      final ecdh = EcdhKeyAgreementProviderImpl();
+      final alice = await ecdh.generateKeyPair();
+      final bob = await ecdh.generateKeyPair();
+
+      final secretA = await ecdh.deriveSharedSecret(
+        localKeyPair: alice,
+        remotePublicKeyBytes: bob.publicKeyBytes,
+      );
+      final secretB = await ecdh.deriveSharedSecret(
+        localKeyPair: bob,
+        remotePublicKeyBytes: alice.publicKeyBytes,
+      );
+      expect(secretA, equals(secretB));
+    });
   });
 
-  test('ECDH X25519 derives identical shared secret on both sides', () async {
-    final ecdh = EcdhKeyAgreementProviderImpl();
-    final alice = await ecdh.generateKeyPair();
-    final bob = await ecdh.generateKeyPair();
+  group('JwsGenerator', () {
+    test('generates and verifies HS256 token with JwtConfig and expiration',
+        () async {
+      final clock = FakeClock(initialTime: DateTime.utc(2026, 6, 1, 12));
+      final jws = JwsGeneratorImpl(hashing, clock);
+      final key = secretKeyProvider.generateSecretKey();
+      const config = JwtConfig(
+        issuer: 'flutter-core',
+        audience: 'api',
+        expiration: Duration(minutes: 5),
+      );
 
-    final aliceSecret = await ecdh.deriveSharedSecret(
-      localKeyPair: alice,
-      remotePublicKey: await bob.extractPublicKey(),
-    );
-    final bobSecret = await ecdh.deriveSharedSecret(
-      localKeyPair: bob,
-      remotePublicKey: await alice.extractPublicKey(),
-    );
-    expect(aliceSecret, bobSecret);
-  });
+      final token = await jws.generateHs256(
+        payload: <String, dynamic>{'sub': 'user-42'},
+        secretKey: key,
+        config: config,
+      );
 
-  test('JWS HS256 generates and verifies tokens', () async {
-    final jws = JwsGeneratorImpl(encoder, hashing);
-    final secret = utf8.encode('super-secret-signing-key');
-    final token = await jws.generateHs256(
-      payload: <String, dynamic>{'sub': 'user-1', 'role': 'admin'},
-      secretKey: secret,
-    );
+      expect(await jws.verifyHs256(token: token, secretKey: key), isTrue);
 
-    expect(token.split('.').length, 3);
-    expect(await jws.verifyHs256(token: token, secretKey: secret), isTrue);
-    expect(
-      await jws.verifyHs256(token: token, secretKey: utf8.encode('wrong-key')),
-      isFalse,
-    );
+      // Advance past expiration
+      clock.advance(const Duration(minutes: 6));
+      expect(await jws.verifyHs256(token: token, secretKey: key), isFalse);
+      expect(
+        await jws.verifyHs256(
+          token: token,
+          secretKey: key,
+          validateClaims: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('rejects tokens whose header alg is not HS256', () async {
+      final clock = FakeClock(initialTime: DateTime.utc(2026, 6, 1, 12));
+      final jws = JwsGeneratorImpl(hashing, clock);
+      final key = secretKeyProvider.generateSecretKey();
+
+      final badHeader = CryptoEncoder.encodeBase64Url(
+        utf8.encode(jsonEncode(<String, dynamic>{'alg': 'none', 'typ': 'JWT'})),
+      );
+      final payload = CryptoEncoder.encodeBase64Url(
+        utf8.encode(jsonEncode(<String, dynamic>{'sub': 'user-42'})),
+      );
+      final signingInput = '$badHeader.$payload';
+      final sig = CryptoEncoder.encodeBase64Url(
+        await hashing.hmacSha256(
+          data: utf8.encode(signingInput),
+          secretKey: key,
+        ),
+      );
+      final forged = '$signingInput.$sig';
+
+      expect(await jws.verifyHs256(token: forged, secretKey: key), isFalse);
+    });
   });
 }

@@ -21,50 +21,78 @@ void main() {
       provider = BiometricProviderImpl(localAuth);
     });
 
-    test('returns BiometricAuthSuccess when platform authenticates', () async {
-      when(
-        () => localAuth.authenticate(
-          localizedReason: any(named: 'localizedReason'),
-          options: any(named: 'options'),
-        ),
-      ).thenAnswer((_) async => true);
-
-      final result = await provider.authenticate(
-        const BiometricPromptInfo(localizedReason: 'Unlock'),
+    test('maps local_auth BiometricType to agnostic BiometricCapabilityType',
+        () async {
+      when(() => localAuth.getAvailableBiometrics()).thenAnswer(
+        (_) async => <BiometricType>[
+          BiometricType.face,
+          BiometricType.fingerprint,
+        ],
       );
-      expect(result, const BiometricAuthSuccess());
+
+      final result = await provider.getAvailableBiometrics();
+      expect(
+        result,
+        [BiometricCapabilityType.face, BiometricCapabilityType.fingerprint],
+      );
     });
 
-    test('maps PlatformException error codes into AuthenticationErrorType',
+    test('canAuthenticate allows device credentials when biometricOnly is false',
         () async {
+      when(() => localAuth.isDeviceSupported()).thenAnswer((_) async => true);
+      when(() => localAuth.canCheckBiometrics).thenAnswer((_) async => false);
+
+      expect(await provider.canAuthenticate(biometricOnly: true), isFalse);
+      expect(await provider.canAuthenticate(biometricOnly: false), isTrue);
+    });
+
+    test('distinguishes temporary vs permanent lockout', () async {
       when(
         () => localAuth.authenticate(
           localizedReason: any(named: 'localizedReason'),
+          authMessages: any(named: 'authMessages'),
           options: any(named: 'options'),
         ),
       ).thenThrow(PlatformException(code: auth_error.lockedOut));
 
-      final result = await provider.authenticate(
-        const BiometricPromptInfo(localizedReason: 'Unlock'),
+      final tempResult = await provider.authenticate(
+        const BiometricPromptInfo(localizedReason: 'Verify identity'),
       );
       expect(
-        result,
-        const BiometricAuthFailure(AuthenticationErrorType.tooManyAttempts),
+        tempResult,
+        const BiometricAuthFailure(
+          AuthenticationErrorType.temporarilyLockedOut,
+        ),
+      );
+
+      when(
+        () => localAuth.authenticate(
+          localizedReason: any(named: 'localizedReason'),
+          authMessages: any(named: 'authMessages'),
+          options: any(named: 'options'),
+        ),
+      ).thenThrow(PlatformException(code: auth_error.permanentlyLockedOut));
+
+      final permResult = await provider.authenticate(
+        const BiometricPromptInfo(localizedReason: 'Verify identity'),
+      );
+      expect(
+        permResult,
+        const BiometricAuthFailure(
+          AuthenticationErrorType.permanentlyLockedOut,
+        ),
       );
     });
-  });
 
-  group('BiometricSessionHolderImpl', () {
-    test('holds and clears ephemeral biometric session data', () {
-      final holder = BiometricSessionHolderImpl();
-      expect(holder.hasActiveSession, isFalse);
+    test('handles MissingPluginException gracefully on unsupported platforms',
+        () async {
+      when(() => localAuth.isDeviceSupported())
+          .thenThrow(MissingPluginException());
+      when(() => localAuth.getAvailableBiometrics())
+          .thenThrow(MissingPluginException());
 
-      holder.setSessionData('ephemeral-token');
-      expect(holder.hasActiveSession, isTrue);
-      expect(holder.getSessionData(), 'ephemeral-token');
-
-      holder.clearSession();
-      expect(holder.hasActiveSession, isFalse);
+      expect(await provider.isDeviceSupported(), isFalse);
+      expect(await provider.getAvailableBiometrics(), isEmpty);
     });
   });
 }

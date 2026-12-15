@@ -5,6 +5,8 @@ import 'package:injectable/injectable.dart';
 import 'package:pointycastle/export.dart' as pc;
 
 import '../models/rsa_key_pair.dart';
+import '../models/rsa_private_key_data.dart';
+import '../models/rsa_public_key_data.dart';
 import 'isolate_runner.dart';
 import 'key_pair_provider.dart';
 
@@ -23,10 +25,59 @@ RsaKeyPair _generateRsaKeyPairSync(int bitLength) {
     );
 
   final pair = keyGen.generateKeyPair();
+  final pub = pair.publicKey as pc.RSAPublicKey;
+  final priv = pair.privateKey as pc.RSAPrivateKey;
   return RsaKeyPair(
-    publicKey: pair.publicKey as pc.RSAPublicKey,
-    privateKey: pair.privateKey as pc.RSAPrivateKey,
+    publicKey: RsaPublicKeyData(
+      modulus: pub.modulus!,
+      exponent: pub.exponent!,
+    ),
+    privateKey: RsaPrivateKeyData(
+      modulus: priv.modulus!,
+      privateExponent: priv.privateExponent!,
+      p: priv.p,
+      q: priv.q,
+    ),
   );
+}
+
+Uint8List _encryptRsaOaepSync(Uint8List plainText, RsaPublicKeyData publicKey) {
+  final pcPub = pc.RSAPublicKey(publicKey.modulus, publicKey.exponent);
+  final engine = pc.OAEPEncoding.withSHA256(pc.RSAEngine())
+    ..init(true, pc.PublicKeyParameter<pc.RSAPublicKey>(pcPub));
+
+  if (plainText.length > engine.inputBlockSize) {
+    throw ArgumentError.value(
+      plainText.length,
+      'plainText',
+      'Payload exceeds RSA-OAEP single-block limit (${engine.inputBlockSize} bytes). '
+      'Use hybrid AES-GCM + RSA key wrapping for larger payloads.',
+    );
+  }
+  return engine.process(plainText);
+}
+
+Uint8List _decryptRsaOaepSync(
+  Uint8List cipherText,
+  RsaPrivateKeyData privateKey,
+) {
+  final pcPriv = pc.RSAPrivateKey(
+    privateKey.modulus,
+    privateKey.privateExponent,
+    privateKey.p,
+    privateKey.q,
+  );
+  final engine = pc.OAEPEncoding.withSHA256(pc.RSAEngine())
+    ..init(false, pc.PrivateKeyParameter<pc.RSAPrivateKey>(pcPriv));
+
+  if (cipherText.length > engine.inputBlockSize) {
+    throw ArgumentError.value(
+      cipherText.length,
+      'cipherText',
+      'Ciphertext exceeds RSA-OAEP block size (${engine.inputBlockSize} bytes).',
+    );
+  }
+  return engine.process(cipherText);
 }
 
 @LazySingleton(as: KeyPairProvider)
@@ -38,48 +89,16 @@ class KeyPairProviderImpl implements KeyPairProvider {
       runCpuBound(() => _generateRsaKeyPairSync(bitLength));
 
   @override
-  Uint8List encryptRsaOaep({
+  Future<Uint8List> encryptRsaOaep({
     required Uint8List plainText,
-    required pc.RSAPublicKey publicKey,
-  }) {
-    final engine = pc.OAEPEncoding.withSHA256(pc.RSAEngine())
-      ..init(true, pc.PublicKeyParameter<pc.RSAPublicKey>(publicKey));
-    return _processInBlocks(engine, plainText);
-  }
+    required RsaPublicKeyData publicKey,
+  }) =>
+      runCpuBound(() => _encryptRsaOaepSync(plainText, publicKey));
 
   @override
-  Uint8List decryptRsaOaep({
+  Future<Uint8List> decryptRsaOaep({
     required Uint8List cipherText,
-    required pc.RSAPrivateKey privateKey,
-  }) {
-    final engine = pc.OAEPEncoding.withSHA256(pc.RSAEngine())
-      ..init(false, pc.PrivateKeyParameter<pc.RSAPrivateKey>(privateKey));
-    return _processInBlocks(engine, cipherText);
-  }
-
-  Uint8List _processInBlocks(
-    pc.AsymmetricBlockCipher engine,
-    Uint8List input,
-  ) {
-    final numBlocks = (input.length / engine.inputBlockSize).ceil();
-    final output = Uint8List(numBlocks * engine.outputBlockSize);
-    var inputOffset = 0;
-    var outputOffset = 0;
-
-    while (inputOffset < input.length) {
-      final chunkSize = (inputOffset + engine.inputBlockSize <= input.length)
-          ? engine.inputBlockSize
-          : input.length - inputOffset;
-      outputOffset += engine.processBlock(
-        input,
-        inputOffset,
-        chunkSize,
-        output,
-        outputOffset,
-      );
-      inputOffset += chunkSize;
-    }
-
-    return output.sublist(0, outputOffset);
-  }
+    required RsaPrivateKeyData privateKey,
+  }) =>
+      runCpuBound(() => _decryptRsaOaepSync(cipherText, privateKey));
 }

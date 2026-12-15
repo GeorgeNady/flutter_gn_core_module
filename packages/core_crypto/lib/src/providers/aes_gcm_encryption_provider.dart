@@ -5,8 +5,10 @@ import 'package:injectable/injectable.dart';
 
 import '../models/encrypted_payload.dart';
 import 'symmetric_encryption_provider.dart';
+import 'symmetric_encryption_qualifiers.dart';
 
-@lazySingleton
+@Named(SymmetricEncryptionQualifiers.aesGcm)
+@LazySingleton(as: SymmetricEncryptionProvider)
 class AesGcmEncryptionProvider implements SymmetricEncryptionProvider {
   AesGcmEncryptionProvider() : _algorithm = crypto.AesGcm.with256bits();
 

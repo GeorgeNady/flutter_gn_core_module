@@ -1,12 +1,15 @@
-import '../models/rest_error_result.dart';
+import 'package:dio/dio.dart';
+
 import '../models/rest_result.dart';
 
-/// Executes Dio or Retrofit calls and maps results/exceptions into [RestResult] or [RestErrorResult].
+/// Executes network calls safely, wrapping exceptions into [RestResult].
 abstract interface class SafeApiCaller {
+  /// Executes an arbitrary async API call (e.g. a Retrofit method returning `T`).
   Future<RestResult<T>> call<T>(Future<T> Function() request);
 
-  Future<RestErrorResult<T, E>> callWithError<T, E>(
-    Future<T> Function() request, {
-    E? Function(Map<String, dynamic> json)? errorBodyParser,
-  });
+  /// Executes a raw Dio [Response] call, preserving the real HTTP status code
+  /// and response headers on [RestResultSuccess].
+  Future<RestResult<T>> callResponse<T>(
+    Future<Response<T>> Function() request,
+  );
 }

@@ -1,10 +1,9 @@
 extension CoreEnumLookupX<T extends Enum> on Iterable<T> {
-  T? byNameOrNull(String? name, {bool caseInsensitive = true}) {
+  T? byNameIgnoreCaseOrNull(String? name) {
     if (name == null) return null;
-    final target = caseInsensitive ? name.toLowerCase() : name;
+    final target = name.toLowerCase();
     for (final value in this) {
-      final candidate = caseInsensitive ? value.name.toLowerCase() : value.name;
-      if (candidate == target) return value;
+      if (value.name.toLowerCase() == target) return value;
     }
     return null;
   }

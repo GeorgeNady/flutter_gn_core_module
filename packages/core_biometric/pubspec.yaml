@@ -1,6 +1,6 @@
 name: core_biometric
-description: Single-responsibility Flutter biometric authentication (local_auth) and ephemeral biometric session holder.
-version: 0.2.0
+description: Optional, library-agnostic Flutter biometric authentication wrapper built on local_auth.
+version: 0.3.0
 publish_to: none
 
 resolution: workspace
@@ -13,9 +13,11 @@ dependencies:
   flutter:
     sdk: flutter
   equatable: ^2.0.7
-  get_it: ^8.0.3
+  get_it: ^9.2.1
   injectable: ^2.5.0
   local_auth: ^2.3.0
+  local_auth_android: ^1.0.56
+  local_auth_darwin: ^1.6.1
 
 dev_dependencies:
   flutter_test:

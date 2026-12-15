@@ -1,62 +1,76 @@
-import 'dart:typed_data';
-
 import 'package:core_utilities/core_utilities.dart';
+import 'package:core_utilities/testing.dart';
 import 'package:test/test.dart';
 
+enum _SampleEnum { alpha, beta }
+
+class _IntToStringMapper implements BaseMapper<int, String> {
+  const _IntToStringMapper();
+
+  @override
+  String map(int input) => '#$input';
+}
+
 void main() {
-  group('ConfigurationManagerImpl', () {
-    test('stores, reads, defaults, and removes typed keys', () {
-      final manager = ConfigurationManagerImpl();
-      const timeoutKey = ConfigurationKey('timeout_seconds');
-      const flagKey = ConfigurationKey('feature_x');
+  group('Clock & FakeClock', () {
+    test('SystemClock returns valid timestamps', () {
+      const clock = SystemClock();
+      expect(clock.nowUtc().isUtc, isTrue);
+      expect(clock.currentEpochMillis(), greaterThan(0));
+    });
 
-      expect(manager.get<int>(timeoutKey), isNull);
-      expect(manager.getOrDefault<int>(timeoutKey, 30), 30);
-
-      manager.set<int>(timeoutKey, 45);
-      manager.set<bool>(flagKey, true);
-
-      expect(manager.get<int>(timeoutKey), 45);
-      expect(manager.get<bool>(flagKey), isTrue);
-      expect(manager.contains(timeoutKey), isTrue);
-
-      manager.remove(timeoutKey);
-      expect(manager.contains(timeoutKey), isFalse);
+    test('FakeClock advances deterministically', () {
+      final clock = FakeClock(initialTime: DateTime.utc(2026, 6, 1));
+      clock.advance(const Duration(minutes: 5));
+      expect(clock.nowUtc(), DateTime.utc(2026, 6, 1, 0, 5));
     });
   });
 
-  group('LocaleManagerImpl', () {
-    test('updates language, RTL flag, and emits changes', () async {
-      final locale = LocaleManagerImpl();
-      final future = locale.languageStream.first;
-
-      expect(locale.languageCode, 'en');
-      expect(locale.isRtl, isFalse);
-
-      locale.setLanguage(Language.arabic);
-      expect(await future, Language.arabic);
-      expect(locale.isRtl, isTrue);
-
-      await locale.dispose();
+  group('SecureRandomProvider', () {
+    test('generates bytes and enforces input guards', () {
+      final random = SecureRandomProviderImpl();
+      expect(random.nextBytes(16).length, 16);
+      expect(random.nextBytes(0), isEmpty);
+      expect(() => random.nextBytes(-1), throwsRangeError);
+      expect(() => random.nextInt(0), throwsRangeError);
     });
   });
 
-  group('GlobalErrorBus & Extensions', () {
-    test('GlobalErrorBus broadcasts events to receivers', () async {
-      final bus = GlobalErrorBus();
-      final future = bus.errors.first;
-      const event = GlobalErrorEvent(code: 'SESSION_EXPIRED');
-      bus.emitError(event);
-      expect(await future, event);
-      await bus.dispose();
+  group('BaseMapper', () {
+    test('maps single items and lists', () {
+      const mapper = _IntToStringMapper();
+      expect(mapper.map(7), '#7');
+      expect(mapper.mapList([1, 2, 3]), ['#1', '#2', '#3']);
+    });
+  });
+
+  group('Extensions', () {
+    test('CoreDateTimeX preserves UTC on startOfDay and endOfDay', () {
+      final utc = DateTime.utc(2026, 5, 10, 14, 30);
+      expect(utc.startOfDay, DateTime.utc(2026, 5, 10));
+      expect(utc.startOfDay.isUtc, isTrue);
+      expect(
+        utc.endOfDay,
+        DateTime.utc(2026, 5, 10, 23, 59, 59, 999, 999),
+      );
+      expect(utc.endOfDay.isUtc, isTrue);
+
+      final local = DateTime(2026, 5, 10, 14, 30);
+      expect(local.startOfDay.isUtc, isFalse);
+      expect(local.isSameCalendarDay(DateTime(2026, 5, 10, 23, 59)), isTrue);
     });
 
-    test('hex, mask, and duration extensions work accurately', () {
-      final bytes = Uint8List.fromList([0xde, 0xad, 0xbe, 0xef]);
-      expect(bytes.toHexString(), 'deadbeef');
-      expect('deadbeef'.hexToBytes(), bytes);
-      expect('12345678'.mask(), '12****78');
-      expect(const Duration(minutes: 2, seconds: 5).toMmSs(), '02:05');
+    test('String, Duration, Num, and Enum extensions behave correctly', () {
+      expect('  '.isBlank, isTrue);
+      expect('hello'.capitalized, 'Hello');
+      expect('1234567890'.mask(), '12******90');
+      const String? empty = null;
+      expect(empty.isNullOrBlank, isTrue);
+      expect(const Duration(seconds: 75).toMmSs(), '01:15');
+      expect(5.isBetween(1, 5), isTrue);
+      expect(5.isBetween(1, 5, inclusive: false), isFalse);
+      expect(_SampleEnum.values.byNameIgnoreCaseOrNull('BETA'), _SampleEnum.beta);
+      expect(_SampleEnum.values.byNameIgnoreCaseOrNull('missing'), isNull);
     });
   });
 }

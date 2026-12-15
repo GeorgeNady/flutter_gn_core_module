@@ -1,6 +1,6 @@
 name: core_crypto
-description: "Pure Dart cryptographic engine: AES-GCM/CBC, non-blocking RSA-OAEP, SHA-256/512, HMAC signing, X25519 key agreement, JWS HS256, and Base64/Hex encoding."
-version: 0.2.0
+description: "Pure Dart cryptographic engine: AES-GCM/CBC-HMAC, async RSA-OAEP, SHA-256/512, HMAC signing, X25519 key agreement, JWS HS256, and stateless Base64/Hex encoding."
+version: 0.3.0
 publish_to: none
 
 resolution: workspace
@@ -9,11 +9,12 @@ environment:
   sdk: ^3.11.0
 
 dependencies:
+  convert: ^3.1.2
   core_utilities:
     path: ../core_utilities
   cryptography: ^2.7.0
   equatable: ^2.0.7
-  get_it: ^8.0.3
+  get_it: ^9.2.1
   injectable: ^2.5.0
   pointycastle: ^3.9.1
 

@@ -1,13 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart' as crypto;
+import '../models/key_agreement_key_pair.dart';
 
-/// ECDH X25519 key agreement provider (pure Dart, constant-time, cross-platform).
+/// Library-agnostic ECDH X25519 key agreement provider.
 abstract interface class KeyAgreementProvider {
-  Future<crypto.SimpleKeyPair> generateKeyPair();
+  Future<KeyAgreementKeyPair> generateKeyPair();
 
   Future<Uint8List> deriveSharedSecret({
-    required crypto.SimpleKeyPair localKeyPair,
-    required crypto.SimplePublicKey remotePublicKey,
+    required KeyAgreementKeyPair localKeyPair,
+    required Uint8List remotePublicKeyBytes,
   });
 }

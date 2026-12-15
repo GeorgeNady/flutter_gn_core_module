@@ -1,76 +1,46 @@
-import 'dart:convert';
-
 import 'package:core_utilities/core_utilities.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/cache_entry.dart';
-import '../models/cache_key.dart';
+import 'base_caching_manager.dart';
 import 'caching_manager.dart';
 import 'caching_qualifiers.dart';
 
-/// Standard key-value persistence backed by [SharedPreferences].
+/// Standard (non-sensitive) persistence backed by [SharedPreferencesAsync].
 @Named(CachingQualifiers.standard)
 @LazySingleton(as: CachingManager)
-class StandardCachingManagerImpl implements CachingManager {
+class StandardCachingManagerImpl extends BaseCachingManager {
   StandardCachingManagerImpl(
-    this._timeUtilsProvider, {
-    SharedPreferences? preferences,
-  }) : _preferences = preferences;
+    this._prefs,
+    super.clock, {
+    super.keyPrefix,
+  });
 
-  final TimeUtilsProvider _timeUtilsProvider;
-  SharedPreferences? _preferences;
+  @factoryMethod
+  factory StandardCachingManagerImpl.di(
+    SharedPreferencesAsync prefs,
+    Clock clock,
+  ) =>
+      StandardCachingManagerImpl(prefs, clock);
 
-  Future<SharedPreferences> _getPrefs() async =>
-      _preferences ??= await SharedPreferences.getInstance();
-
-  @override
-  Future<void> set(CacheKey key, String value, {Duration? ttl}) async {
-    final prefs = await _getPrefs();
-    final expiresAt = ttl != null
-        ? _timeUtilsProvider.currentEpochMillis() + ttl.inMilliseconds
-        : null;
-    final entry = CacheEntry(value: value, expiresAtEpochMillis: expiresAt);
-    await prefs.setString(key.name, jsonEncode(entry.toJson()));
-  }
+  final SharedPreferencesAsync _prefs;
 
   @override
-  Future<String?> get(CacheKey key) async {
-    final prefs = await _getPrefs();
-    final raw = prefs.getString(key.name);
-    if (raw == null) return null;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic> && decoded.containsKey('v')) {
-        final entry = CacheEntry.fromJson(decoded);
-        if (entry.isExpired(_timeUtilsProvider.currentEpochMillis())) {
-          await remove(key);
-          return null;
-        }
-        return entry.value;
-      }
-      return raw;
-    } on FormatException {
-      return raw;
+  Future<String?> readRaw(String storageKey) => _prefs.getString(storageKey);
+
+  @override
+  Future<void> writeRaw(String storageKey, String encodedValue) =>
+      _prefs.setString(storageKey, encodedValue);
+
+  @override
+  Future<void> deleteRaw(String storageKey) => _prefs.remove(storageKey);
+
+  @override
+  Future<void> clearNamespaced() async {
+    final keys = await _prefs.getKeys();
+    final owned = keys.where((k) => k.startsWith(keyPrefix)).toSet();
+    if (owned.isNotEmpty) {
+      await _prefs.clear(allowList: owned);
     }
-  }
-
-  @override
-  Future<String> getOrDefault(CacheKey key, String defaultValue) async =>
-      await get(key) ?? defaultValue;
-
-  @override
-  Future<bool> containsKey(CacheKey key) async => (await get(key)) != null;
-
-  @override
-  Future<void> remove(CacheKey key) async {
-    final prefs = await _getPrefs();
-    await prefs.remove(key.name);
-  }
-
-  @override
-  Future<void> clear() async {
-    final prefs = await _getPrefs();
-    await prefs.clear();
   }
 }
