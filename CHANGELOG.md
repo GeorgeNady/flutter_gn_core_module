@@ -5,6 +5,36 @@ All notable changes to the `flutter_core` workspace will be documented in this f
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-19
+
+### Changed
+- `core_presentation` 0.4.0: vendored `flutter_gn_mvi_bloc_widget` v1.1.0 (dba7c47) into `lib/src/state_management/mvi`. The public exports are unchanged.
+
+### Removed
+- Git dependency on `flutter_gn_mvi_bloc_widget`.
+
+## [0.3.0] - 2026-12-15
+
+### Added
+- `core_data` 0.1.0 (Pure Dart): `BaseRepository` and `NetworkErrorToFailureMapper`, bridging `core_networking` and `core_domain`.
+- `core_domain`: extensible `CoreFailure` hierarchy, one type per failure.
+- `core_presentation`: `UiState<T>` and a `testing.dart` entry point with `BlocSideEffectCollector`.
+- `core_utilities`: `Clock`, `SecureRandomProvider`, and a `testing.dart` entry point with `FakeClock` and `FakeConnectivityMonitor`.
+- `core_networking`: `RetryConfig`, plus `dio_cache_interceptor`, `dio_smart_retry` and `pretty_dio_logger`.
+
+### Changed
+- **Breaking:** `core_domain` no longer depends on `core_networking`; `BaseRepository` moved to `core_data`.
+- **Breaking:** `ConnectivityMonitor` contract moved from `core_networking` to `core_utilities`, and `BaseMapper` from `core_domain` to `core_utilities`.
+- `core_presentation` uses `flutter_gn_mvi_bloc_widget` instead of its own bloc base classes.
+- Split source files to one public type per file and upgraded `get_it` to `^9.2.1`.
+
+### Removed
+- **Breaking:** `core_test_utilities`, replaced by the `testing.dart` entry points.
+- **Breaking:** `core_domain` pagination models and `SyncState`.
+- **Breaking:** `core_networking` token contracts, `NetworkCachingManager`, `ApiRateLimiter` and `SafeEnumConverter`.
+- **Breaking:** `core_presentation` `ScreenNameProvider`, `ActiveSessionManager`, `DeepLinkManager` and `GeneralUIEvent`.
+- **Breaking:** `core_utilities` `ConfigurationManager`, `GlobalErrorBus` and `LocaleManager`.
+
 ## [0.2.0] - 2026-11-23
 
 ### Added
