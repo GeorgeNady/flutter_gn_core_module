@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter_gn_mvi_bloc_widget/flutter_gn_mvi_bloc_widget.dart';
+import '../state_management/mvi/bloc/base_bloc.dart';
 
 /// Test helper collecting emitted [BaseBloc.sideEffects] for easy assertions.
 class BlocSideEffectCollector<SE extends BaseSideEffect> {

@@ -46,7 +46,7 @@ flowchart TD
 | [`core_persistence`](packages/core_persistence/README.md) | **Flutter** | Typed local key-value persistence (`CachingManager`) backed by `SharedPreferencesAsync`, `FlutterSecureStorage`, and in-memory store, with collision-safe TTL envelopes and key namespacing |
 | [`core_biometric`](packages/core_biometric/README.md) | **Flutter (Optional)** | Library-agnostic platform biometric authentication (`BiometricProvider` via `local_auth`) with normalized `BiometricCapabilityType` and localized prompt support |
 | [`core_device`](packages/core_device/README.md) | **Flutter** | OS/Hardware bindings: `DeviceInfoProvider` (`device_info_plus` + `package_info_plus`) and `ConnectivityMonitorImpl` (`connectivity_plus` + `internet_connection_checker_plus`) |
-| [`core_presentation`](packages/core_presentation/README.md) | **Flutter** | Re-exports `flutter_gn_mvi_bloc_widget`, plus `BlocSideEffectListener`, composable `UiState<T>` typed with `CoreFailure`, and `testing.dart` (`BlocSideEffectCollector`) |
+| [`core_presentation`](packages/core_presentation/README.md) | **Flutter** | MVI bloc base classes (`BaseBloc`, `StatefulBlocWidget`, `StatelessBlocWidget`), plus `BlocSideEffectListener`, composable `UiState<T>` typed with `CoreFailure`, and `testing.dart` (`BlocSideEffectCollector`) |
 
 ---
 

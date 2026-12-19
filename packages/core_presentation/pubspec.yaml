@@ -1,6 +1,6 @@
 name: core_presentation
-description: Single-responsibility Flutter presentation layer re-exporting flutter_gn_mvi_bloc_widget, plus BlocSideEffectListener and composable UiState<T> typed with core_domain CoreFailure.
-version: 0.3.0
+description: Single-responsibility Flutter presentation layer with MVI bloc base classes, BlocSideEffectListener and composable UiState<T> typed with core_domain CoreFailure.
+version: 0.4.0
 publish_to: none
 
 resolution: workspace
@@ -12,14 +12,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  bloc: ^9.2.0
   core_domain:
     path: ../core_domain
   equatable: ^2.0.7
   flutter_bloc: ^9.1.1
-  flutter_gn_mvi_bloc_widget:
-    git:
-      url: https://github.com/GeorgeNady/flutter_gn_mvi_bloc_widget.git
-      ref: v1.1.0
 
 dev_dependencies:
   flutter_test:

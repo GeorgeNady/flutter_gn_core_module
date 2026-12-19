@@ -28,7 +28,7 @@ All contributors and AI agents working inside `flutter_core` MUST follow these r
     - `core_persistence` — Typed local key-value caching (`CachingManager` backed by `SharedPreferencesAsync`, `FlutterSecureStorage`, and in-memory store, with collision-safe TTL envelopes and key namespacing).
     - `core_biometric` — Optional library-agnostic platform biometric auth (`BiometricProvider` via `local_auth`).
     - `core_device` — OS/hardware plugin bindings (`DeviceInfoProvider`, `ConnectivityMonitorImpl` using `connectivity_plus` + `internet_connection_checker_plus`).
-    - `core_presentation` — Presentation foundations re-exporting `flutter_gn_mvi_bloc_widget`, plus `BlocSideEffectListener`, composable `UiState<T>` typed with `CoreFailure`, and `testing.dart` (`BlocSideEffectCollector`).
+    - `core_presentation` — Presentation foundations: the MVI bloc base classes (`src/state_management/mvi`), plus `BlocSideEffectListener`, composable `UiState<T>` typed with `CoreFailure`, and `testing.dart` (`BlocSideEffectCollector`).
 - **No business logic**: Never add domain-specific constants, endpoints, auth schemes, screen names, or entity rules to `flutter_core`. Use interfaces and extension points (Open/Closed + Dependency Inversion).
 - **No circular dependencies**: Respect the layered dependency graph documented in `README.md`.
 

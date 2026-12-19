@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_gn_mvi_bloc_widget/flutter_gn_mvi_bloc_widget.dart';
+
+import '../mvi/bloc/base_bloc.dart';
+import '../mvi/widgets/stateful_bloc_widget.dart';
+import '../mvi/widgets/stateless_bloc_widget.dart';
 
 /// Standalone listener widget for reacting to [BaseBloc.sideEffects] without
 /// subclassing [StatefulBlocWidget] or [StatelessBlocWidget].
