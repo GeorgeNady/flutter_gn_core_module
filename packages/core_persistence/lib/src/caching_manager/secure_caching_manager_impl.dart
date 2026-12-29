@@ -23,10 +23,18 @@ class SecureCachingManagerImpl extends BaseCachingManager {
   ) =>
       SecureCachingManagerImpl(storage, clock);
 
+  /// Sentinel string returned by `flutter_secure_storage` v10+ on Android
+  /// when `resetOnError` wipes storage after a Keystore/decryption failure.
+  static const String _androidResetSentinel = 'Data has been reset';
+
   final FlutterSecureStorage _storage;
 
   @override
-  Future<String?> readRaw(String storageKey) => _storage.read(key: storageKey);
+  Future<String?> readRaw(String storageKey) async {
+    final value = await _storage.read(key: storageKey);
+    if (value == _androidResetSentinel) return null;
+    return value;
+  }
 
   @override
   Future<void> writeRaw(String storageKey, String encodedValue) =>

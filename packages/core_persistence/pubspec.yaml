@@ -1,6 +1,6 @@
 name: core_persistence
 description: Single-responsibility local persistence layer providing typed CachingManager (secure, standard SharedPreferencesAsync, in-memory) with safe TTL expiration and key namespacing.
-version: 0.3.0
+version: 0.4.0
 publish_to: none
 
 resolution: workspace
@@ -15,7 +15,7 @@ dependencies:
   core_utilities:
     path: ../core_utilities
   equatable: ^2.0.7
-  flutter_secure_storage: ^9.2.4
+  flutter_secure_storage: '>=9.2.4 <11.0.0'
   get_it: ^9.2.1
   injectable: ^2.5.0
   meta: ^1.16.0

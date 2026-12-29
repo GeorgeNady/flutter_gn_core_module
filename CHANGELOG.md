@@ -5,6 +5,15 @@ All notable changes to the `flutter_core` workspace will be documented in this f
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-29
+
+### Added
+- `core_crypto` 0.4.0: `EncryptedPayload.fromCombinedBytes` factory to parse `iv || cipherText || mac` binary payloads with length validation.
+
+### Changed
+- `core_crypto` 0.4.0: generalized `runCpuBound` to accept `FutureOr<T>` and offloaded `AesGcmEncryptionProvider` encrypt/decrypt calls for payloads `>= 64 KB` onto a background isolate.
+- `core_persistence` 0.4.0: bound default Apple Keychain accessibility to `KeychainAccessibility.first_unlock_this_device`, normalized Android `flutter_secure_storage` v10 `"Data has been reset"` sentinel to `null`, and widened `flutter_secure_storage` constraint to `>=9.2.4 <11.0.0`.
+
 ## [0.4.0] - 2026-12-19
 
 ### Changed

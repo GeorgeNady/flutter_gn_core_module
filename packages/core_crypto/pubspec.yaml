@@ -1,6 +1,6 @@
 name: core_crypto
 description: "Pure Dart cryptographic engine: AES-GCM/CBC-HMAC, async RSA-OAEP, SHA-256/512, HMAC signing, X25519 key agreement, JWS HS256, and stateless Base64/Hex encoding."
-version: 0.3.0
+version: 0.4.0
 publish_to: none
 
 resolution: workspace
