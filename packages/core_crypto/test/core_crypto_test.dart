@@ -79,6 +79,104 @@ void main() {
         throwsUnsupportedError,
       );
     });
+
+    test('EncryptedPayload.fromCombinedBytes round-trips combined bytes', () {
+      final iv = List<int>.generate(12, (i) => i);
+      final cipherText = List<int>.generate(20, (i) => 100 + i);
+      final mac = List<int>.generate(16, (i) => 200 + i);
+      final original = EncryptedPayload(
+        cipherText: cipherText,
+        iv: iv,
+        mac: mac,
+      );
+
+      final parsed = EncryptedPayload.fromCombinedBytes(
+        original.toCombinedBytes(),
+      );
+      expect(parsed, equals(original));
+
+      // Empty ciphertext (iv + mac only)
+      final empty = EncryptedPayload(cipherText: const [], iv: iv, mac: mac);
+      expect(
+        EncryptedPayload.fromCombinedBytes(empty.toCombinedBytes()),
+        equals(empty),
+      );
+
+      // Custom IV and MAC lengths
+      const custom = EncryptedPayload(
+        cipherText: [1, 2, 3],
+        iv: [9, 8, 7, 6],
+        mac: [5, 4],
+      );
+      expect(
+        EncryptedPayload.fromCombinedBytes(
+          custom.toCombinedBytes(),
+          ivLength: 4,
+          macLength: 2,
+        ),
+        equals(custom),
+      );
+    });
+
+    test(
+      'EncryptedPayload.fromCombinedBytes rejects truncated or negative lengths',
+      () {
+        expect(
+          () => EncryptedPayload.fromCombinedBytes(const <int>[]),
+          throwsFormatException,
+        );
+        expect(
+          () => EncryptedPayload.fromCombinedBytes(List<int>.filled(27, 0)),
+          throwsFormatException,
+        );
+        expect(
+          () => EncryptedPayload.fromCombinedBytes(
+            List<int>.filled(32, 0),
+            ivLength: -1,
+          ),
+          throwsFormatException,
+        );
+        expect(
+          () => EncryptedPayload.fromCombinedBytes(
+            List<int>.filled(32, 0),
+            macLength: -1,
+          ),
+          throwsFormatException,
+        );
+      },
+    );
+
+    test(
+      'AES-256-GCM offloads large payloads (>= 64 KB) with AAD verification',
+      () async {
+        final key = secretKeyProvider.generateSecretKey();
+        final plain = Uint8List.fromList(
+          List<int>.generate(128 * 1024, (i) => i & 0xFF),
+        );
+        final aad = utf8.encode('bible/ar_svd');
+
+        final payload = await aesGcm.encrypt(
+          plainText: plain,
+          secretKey: key,
+          aad: aad,
+        );
+        final roundTripped = await aesGcm.decrypt(
+          payload: payload,
+          secretKey: key,
+          aad: aad,
+        );
+        expect(roundTripped, equals(plain));
+
+        await expectLater(
+          () => aesGcm.decrypt(
+            payload: payload,
+            secretKey: key,
+            aad: utf8.encode('bible/en_kjv'),
+          ),
+          throwsA(isA<Object>()),
+        );
+      },
+    );
   });
 
   group('Hashing & HMAC signatures', () {
