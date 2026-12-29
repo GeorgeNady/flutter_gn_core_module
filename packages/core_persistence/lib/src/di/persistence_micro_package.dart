@@ -9,9 +9,17 @@ void initCorePersistenceMicroPackage() {}
 @module
 abstract class CorePersistenceModule {
   /// Uses FlutterSecureStorage's modern platform defaults (RSA OAEP + AES-GCM
-  /// on Android, Keychain on iOS/macOS) without deprecated EncryptedSharedPreferences.
+  /// on Android, device-bound Keychain on iOS/macOS) without deprecated
+  /// EncryptedSharedPreferences and excluded from cloud/encrypted backups.
   @lazySingleton
-  FlutterSecureStorage get secureStorage => const FlutterSecureStorage();
+  FlutterSecureStorage get secureStorage => const FlutterSecureStorage(
+        iOptions: IOSOptions(
+          accessibility: KeychainAccessibility.first_unlock_this_device,
+        ),
+        mOptions: MacOsOptions(
+          accessibility: KeychainAccessibility.first_unlock_this_device,
+        ),
+      );
 
   /// Modern asynchronous SharedPreferences API without stale in-memory cache.
   @lazySingleton

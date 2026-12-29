@@ -1,6 +1,9 @@
 import 'package:core_persistence/core_persistence.dart';
 import 'package:core_utilities/testing.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _TestPersistenceModule extends CorePersistenceModule {}
 
 void main() {
   group('InMemoryCachingManagerImpl', () {
@@ -57,5 +60,39 @@ void main() {
       expect(await cache.get(const CacheKey('a')), isNull);
       expect(await cache.get(const CacheKey('b')), isNull);
     });
+  });
+
+  group('SecureCachingManagerImpl & CorePersistenceModule', () {
+    test(
+      'normalizes Android FlutterSecureStorage reset sentinel to null',
+      () async {
+        FlutterSecureStorage.setMockInitialValues(<String, String>{
+          '${BaseCachingManager.defaultKeyPrefix}master_key':
+              'Data has been reset',
+        });
+        final clock = FakeClock(initialTime: DateTime.utc(2026, 6, 1, 12));
+        final secureCache = SecureCachingManagerImpl(
+          const FlutterSecureStorage(),
+          clock,
+        );
+
+        expect(await secureCache.get(const CacheKey('master_key')), isNull);
+      },
+    );
+
+    test(
+      'CorePersistenceModule binds Apple Keychain storage to this device',
+      () {
+        final storage = _TestPersistenceModule().secureStorage;
+        expect(
+          storage.iOptions.toMap()['accessibility'],
+          KeychainAccessibility.first_unlock_this_device.name,
+        );
+        expect(
+          storage.mOptions.toMap()['accessibility'],
+          KeychainAccessibility.first_unlock_this_device.name,
+        );
+      },
+    );
   });
 }
